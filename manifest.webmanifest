@@ -1,0 +1,13 @@
+{
+  "name": "ContextLy",
+  "short_name": "ContextLy",
+  "description": "Turn a project folder into one clean text file for AI: folder tree plus the files you pick. Runs locally in your browser.",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#231A45",
+  "theme_color": "#6A4BD6",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

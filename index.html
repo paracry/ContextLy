@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#231A45">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Turn a project folder into one clean text file for AI: folder tree plus the files you pick. Runs locally in your browser.">
+<title>ContextLy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="512x512" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{
+  --ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:ui-monospace,"Cascadia Code",Consolas,"SF Mono",Menlo,monospace;
+  --night:#231A45; --line-n:#ffffff2b; --on-night:#F3F0FF; --ly:#C9B8FF;
+  --bg:#F4F1FD; --paper:#FCFBFF; --soft:#ECE7FC; --tool:#F1EDFC; --border:#DCD4F7; --line:#E5DFF9;
+  --accent:#6A4BD6; --accent-h:#5838C2; --label:#7A62C9;
+  --text:#1E1A44; --muted:#625E86; --faint:#9893B5;
+  --good:#1D6B49; --good-bg:#E8F4EC; --good-b:#BCD9C6;
+  --warn:#7A5208; --warn-bg:#FFF2D6;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--night);color:var(--text);font:15px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden,[hidden]{display:none!important}
+
+/* ---------- shell (TransferLy sizing) ---------- */
+.app{width:min(1150px,calc(100% - 64px));margin:0 auto}
+.top{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 0;border-bottom:1px solid var(--line-n)}
+.brand{display:flex;align-items:center;gap:12px;line-height:1;color:var(--on-night);min-width:0}
+.mark{flex:none;width:42px;height:42px;border-radius:10px;background:var(--on-night);color:var(--night);display:grid;place-items:center}
+.mark svg{width:22px;height:22px}
+.word{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.word>span{font-size:25px;font-weight:800;letter-spacing:-.05em}
+.word .ly{color:var(--ly)}
+.credit{font-size:10px;line-height:1.1;letter-spacing:.04em;font-weight:500;color:var(--on-night)}
+.credit b{color:var(--ly);font-weight:650}
+.spacer{flex:1}
+.icon-btn{width:42px;height:42px;border:1px solid var(--line-n);border-radius:10px;background:#ffffff0f;color:var(--on-night);font-size:20px;line-height:1;display:grid;place-items:center}
+.icon-btn:hover{background:#ffffff22}
+.menu-wrap{position:relative}
+.menu{position:absolute;right:0;top:50px;z-index:30;min-width:210px;padding:6px;background:var(--paper);border:1px solid var(--border);border-radius:12px;box-shadow:0 16px 40px #0f0a2a66;animation:pop .14s ease}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:8px;background:none;text-align:left;color:var(--text)}
+.menu button:hover{background:var(--soft)}
+.menu svg{color:var(--accent);flex:0 0 16px}
+
+.stage{padding:clamp(12px,2.4dvh,24px) 0}
+.island{background:var(--bg);border:1px solid #E3DCFA;border-radius:20px;box-shadow:0 18px 48px #0d082a59;padding:clamp(19px,3.4dvh,36px) clamp(18px,2.8vw,42px)}
+
+/* ---------- island layout: tool + guide ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);min-width:0}
+.tool{min-width:0;display:flex;flex-direction:column;padding-right:clamp(15px,2.6vw,36px)}
+.intro{flex:none;margin-bottom:clamp(12px,2.8dvh,27px)}
+.intro h1{margin:0 0 7px;font-size:clamp(30px,4vw,42px);line-height:1.06;letter-spacing:-.04em;font-weight:650}
+.intro p{margin:0;color:var(--muted);font-size:14px;max-width:48ch}
+.guide{min-width:0;border-left:1px solid var(--border);padding-left:clamp(15px,2.4vw,32px);display:flex;flex-direction:column;justify-content:center}
+.g-label{font-size:10px;font-weight:800;letter-spacing:.19em;color:var(--label);margin:0 0 12px}
+.guide h2{font-size:clamp(15px,1.35vw,20px);line-height:1.25;margin:0 0 9px}
+.g-lead{font-weight:650;margin:0 0 5px;font-size:14px}
+.g-detail{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+.swap{animation:lift .3s ease both}
+.tool.compact .intro{margin-bottom:clamp(8px,1.6dvh,16px)}
+.tool.compact .intro h1{font-size:clamp(24px,2.6vw,30px);margin-bottom:3px}
+.tool.compact .intro p{font-size:13px}
+
+/* ---------- buttons ---------- */
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:9px;background:var(--paper);color:var(--text);font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .2s,border-color .2s,transform .2s}
+.btn:hover:not(:disabled){background:var(--soft)}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--accent-h)}
+.btn.sm{min-height:28px;padding:0 9px;font-size:12px;font-weight:550;border-radius:7px}
+
+/* ---------- step 1: drop ---------- */
+.drop{border:1.5px dashed #A994E8;border-radius:12px;background:var(--paper);padding:clamp(25px,4vw,55px) 16px;text-align:center;transition:border-color .2s,box-shadow .2s,background .2s}
+.drop:hover,.drop.drag{border-color:var(--accent);box-shadow:inset 0 0 0 2px #6A4BD61a}
+.drop.drag{background:var(--soft)}
+.drop-icon{width:42px;height:42px;margin:0 auto 9px;border-radius:12px;background:var(--soft);color:var(--accent);display:grid;place-items:center}
+.drop strong{font-size:17px}
+.drop p{margin:4px 0 15px;color:var(--muted);font-size:13px}
+
+/* ---------- step 2: files ---------- */
+.files{display:flex;flex-direction:column;min-height:0}
+.ftbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:7px;margin-bottom:9px;border-bottom:1px solid var(--border)}
+.ftbar strong{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.box{border:1px solid var(--border);border-radius:13px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.box-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding:4px 8px 4px 12px;background:var(--tool);border-bottom:1px solid var(--line)}
+.selall{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px;cursor:pointer;min-height:28px}
+.selall input,.row input,.check input{width:15px;height:15px;margin:0;accent-color:var(--accent);flex:none}
+.search{flex:none;position:relative;border-bottom:1px solid var(--line)}
+.search input{width:100%;height:32px;border:0;padding:0 12px 0 34px;background:transparent;outline:0;font-size:13.5px}
+.search svg{position:absolute;left:12px;top:9px;color:var(--faint)}
+.tree{flex:1;min-height:120px;overflow:auto;padding:4px 5px 4px 4px;scrollbar-width:thin;scrollbar-color:#BFAEF0 transparent;font-size:12px;line-height:1.2}
+.row{height:24px;display:flex;align-items:center;gap:6px;padding-right:8px;border-radius:6px;white-space:nowrap}
+.row:hover{background:var(--soft)}
+.caret{width:16px;flex:0 0 16px;display:grid;place-items:center;color:var(--faint);cursor:pointer;transition:transform .15s}
+.caret.open{transform:rotate(90deg)}
+.caret.none{visibility:hidden}
+.ico{flex:0 0 16px;display:grid;place-items:center;color:var(--faint)}
+.ico.dir{color:#957DE6}
+.nm{overflow:hidden;text-overflow:ellipsis}
+.nm.dirname{font-weight:700;cursor:pointer}
+.sz{margin-left:auto;padding-left:10px;color:var(--faint);font-size:11.5px;font-variant-numeric:tabular-nums}
+.row.bin .nm{color:var(--faint)}
+.row.bin input{opacity:.35}
+.sz.tag{font-size:10px;font-weight:700;color:var(--faint);background:var(--soft);padding:1px 6px;border-radius:99px}
+.tree:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #6A4BD655}
+.hit{background:#FFE8A3;border-radius:3px;color:inherit}
+.empty{padding:14px;color:var(--muted);font-size:13px}
+details.ign-box{flex:none;border-top:1px solid var(--line);background:var(--tool)}
+details.ign-box summary{list-style:none;cursor:pointer;padding:6px 12px;display:flex;align-items:center;gap:8px;font-weight:650;font-size:12.5px;color:var(--muted)}
+details.ign-box summary::-webkit-details-marker{display:none}
+details.ign-box[open] summary .caret{transform:rotate(90deg)}
+.ign-list{max-height:150px;overflow:auto;padding:0 8px 8px;background:var(--paper)}
+.ign{display:flex;align-items:center;gap:8px;min-height:26px;padding:0 6px;font-size:12.5px}
+.ign .p{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.why{margin-left:auto;flex:none;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--accent)}
+.why.sensitive{background:var(--warn-bg);color:var(--warn)}
+.incl{flex:none;padding:5px 2px 0;color:var(--muted);font-size:12.5px}
+.controls{flex:none;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:clamp(6px,1.4dvh,14px)}
+.sum{display:flex;align-items:baseline;gap:10px;margin-right:auto;min-width:0}
+.sum strong{font-size:17px}
+.sum span{color:var(--muted);font-size:13px}
+.check{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;user-select:none}
+.working{flex-basis:100%;color:var(--muted);font-size:12.5px}
+.working:empty{display:none}
+
+/* ---------- step 3: result ---------- */
+.state{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:650;color:var(--good);background:var(--good-bg);border:1px solid var(--good-b);border-radius:10px;padding:10px 13px;margin:0 0 10px;animation:lift .28s ease both}
+.res-sum{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.warnbox{margin:0 0 12px;padding:9px 12px;border-radius:9px;background:var(--warn-bg);color:var(--warn);font-size:13px;border:1px solid #EBCF97}
+.methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}
+.method{display:grid;grid-template-columns:26px minmax(0,1fr) 14px;align-items:center;gap:12px;min-height:80px;padding:12px 14px;text-align:left;border:1px solid #B9A8EE;border-radius:12px;background:var(--paper);box-shadow:0 2px 0 #D3C8F5;transition:transform .2s,background .2s,border-color .2s;animation:lift .35s ease both}
+.method:nth-child(2){animation-delay:.07s}
+.method:hover{transform:translateY(-3px);background:#F2EEFD;border-color:var(--accent)}
+.method svg{width:22px;height:22px;color:var(--accent)}
+.method strong{display:block;font-size:15px}
+.method small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4}
+.method .arr{color:var(--accent);font-size:22px}
+details.preview{border:1px solid var(--border);border-radius:11px;background:var(--paper);margin-bottom:12px}
+details.preview summary{cursor:pointer;padding:10px 13px;font-weight:650;font-size:13.5px;color:var(--text)}
+details.preview textarea{display:block;width:calc(100% - 20px);margin:0 10px 10px;height:clamp(140px,30dvh,320px);resize:none;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px;font:12px/1.55 var(--mono);white-space:pre;color:var(--text);outline:0}
+.res-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* phone bottom bar */
+.mbar{display:none}
+
+/* modal / toast */
+.overlay{position:fixed;inset:0;z-index:50;background:#140e30b3;backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px;animation:fade .15s ease}
+.modal{width:min(440px,100%);background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 20px 55px #0d082a80;animation:pop .2s ease}
+.modal h3{margin:0 0 8px;font-size:18px}
+.modal p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;padding:11px 18px;border-radius:11px;background:var(--text);color:var(--on-night);font-size:13.5px;animation:fade .2s ease}
+
+@keyframes lift{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.view{animation:lift .4s cubic-bezier(.2,.75,.25,1) both}
+
+/* ---------- desktop: TransferLy 80vw, fits the screen ---------- */
+@media (min-width:851px){
+  .app{width:80vw;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .stage{min-height:0;display:grid}
+  .island{height:100%;min-height:0;overflow:hidden;padding:clamp(16px,3dvh,32px) clamp(18px,2.8vw,42px)}
+  .layout{height:100%;min-height:0}
+  .tool{min-height:0;justify-content:safe center}
+  .tool.compact{justify-content:flex-start}
+  .view{min-height:0;display:flex;flex-direction:column}
+  .view.files{flex:1}
+  .files .box{flex:1;min-height:170px}
+  .result{overflow:auto}
+}
+/* ---------- tablet / phone ---------- */
+@media (max-width:850px){
+  .app{width:calc(100% - 24px)}
+  .top{flex-wrap:nowrap}
+  .layout{grid-template-columns:minmax(0,1fr);gap:19px}
+  .tool{padding:0}
+  .guide{border-left:0;border-top:1px solid var(--border);padding:13px 0 0}
+  .tree{height:clamp(200px,45svh,420px);flex:none}
+}
+@media (max-width:700px){
+  .row{height:32px}
+  .tree{font-size:13px}
+  .top{min-height:0;padding:10px 0}
+  .mark{width:30px;height:30px;border-radius:8px}
+  .mark svg{width:17px;height:17px}
+  .word>span{font-size:20px}
+  .island{padding:18px 14px;border-radius:15px}
+  .intro h1{font-size:30px}
+  .methods{grid-template-columns:minmax(0,1fr)}
+  .method{min-height:62px}
+  .files .controls #generate{display:none}
+  .files .controls .sum{display:none}
+  body.has-mbar{padding-bottom:86px}
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;align-items:center;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--night);border-top:1px solid var(--line-n);box-shadow:0 -8px 24px #0d082a66;animation:lift .25s ease both}
+  .mbar.hidden{display:none}
+  .mbar-meta{flex:1;min-width:0;color:var(--on-night);font-size:12.5px;line-height:1.3}
+  .mbar-meta b{display:block;font-size:14px}
+  .mbar-meta span{display:block;color:#CFC6F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar .btn{min-height:46px;padding:0 20px;font-size:15px}
+}
+@media (max-width:390px){.credit{display:none}.word>span{font-size:19px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H6a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-2"/><path d="M9.5 10h5M9.5 12.5h5M9.5 15h3"/></svg></span>
+      <span class="word"><span>Context<span class="ly">Ly</span></span><small class="credit">by <b>Ashu</b></small></span>
+    </div>
+    <div class="spacer"></div>
+    <div class="menu-wrap">
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="More" aria-haspopup="true" aria-expanded="false">⋯</button>
+      <div id="menu" class="menu hidden" role="menu">
+        <button id="mRefresh" class="app-only hidden" type="button" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Refresh files</button>
+        <button id="mOpen" class="app-only hidden" type="button" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open another folder</button>
+        <button id="mAbout" type="button" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="stage">
+    <div class="island">
+      <div class="layout">
+        <div class="tool">
+          <div class="intro"><h1 id="title">Open a project</h1><p id="sub">Turn a project folder into one clean text file for AI.</p></div>
+
+          <!-- step 1 -->
+          <section id="vOpen" class="view">
+            <div id="drop" class="drop">
+              <div class="drop-icon"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+              <strong>Drop a folder here</strong>
+              <p>Or browse your device to choose one.</p>
+              <button id="choose" class="btn primary" type="button">Choose folder</button>
+              <input id="picker" type="file" webkitdirectory directory multiple hidden>
+            </div>
+          </section>
+
+          <!-- step 2 -->
+          <section id="vFiles" class="view files hidden">
+            <div class="ftbar"><strong id="project">Project</strong><button id="change" class="btn sm" type="button">Change folder</button></div>
+            <div class="box">
+              <div class="box-head">
+                <label class="selall"><input id="selAll" type="checkbox"> Select all</label>
+                <button id="collapse" class="btn sm" type="button">Collapse all</button>
+              </div>
+              <div class="search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input id="q" type="search" placeholder="Search files" aria-label="Search files" autocomplete="off">
+              </div>
+              <div id="tree" class="tree"></div>
+              <details id="ignBox" class="ign-box">
+                <summary><span class="caret"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span id="ignTitle">Ignored files</span></summary>
+                <div id="ignList" class="ign-list"></div>
+              </details>
+            </div>
+            <div id="incl" class="incl" role="status"></div>
+            <div class="controls">
+              <div class="sum"><strong id="sumCount">0 files</strong><span id="sumSize"></span></div>
+              <label id="saveWrap" class="check"><input id="saveIn" type="checkbox"> Save in project folder</label>
+              <button id="generate" class="btn primary" type="button">Generate</button>
+              <div id="working" class="working" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <!-- step 3 -->
+          <section id="vResult" class="view result hidden">
+            <h2 id="state" class="state" tabindex="-1"><span aria-hidden="true">✓</span> <span id="stateText">Context ready</span></h2>
+            <p id="resSum" class="res-sum"></p>
+            <div id="warn" class="warnbox hidden"></div>
+            <div class="methods">
+              <button id="copy" class="method" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg>
+                <span><strong>Copy text</strong><small>Paste it straight into any AI chat.</small></span><span class="arr" aria-hidden="true">›</span>
+              </button>
+              <button id="download" class="method" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>
+                <span><strong>Download file</strong><small>Save AI_Context.txt and attach it to your chat.</small></span><span class="arr" aria-hidden="true">›</span>
+              </button>
+            </div>
+            <details class="preview"><summary>Preview</summary><textarea id="output" readonly spellcheck="false" aria-label="Generated context"></textarea></details>
+            <div class="res-actions">
+              <button id="edit" class="btn" type="button">Edit files</button>
+            </div>
+          </section>
+        </div>
+
+        <aside class="guide" aria-live="polite">
+          <p class="g-label">GUIDE</p>
+          <div id="gBody"><h2 id="gTitle"></h2><p id="gLead" class="g-lead"></p><p id="gDetail" class="g-detail"></p></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="mbar" class="mbar hidden">
+  <div class="mbar-meta"><b id="mbCount">0 files</b><span id="mbSize"></span></div>
+  <button id="mbGo" class="btn primary" type="button">Generate <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const OUT = 'AI_Context.txt';
+const LS = 'contextly.';
+
+const TEXT = new Set('js mjs cjs jsx ts tsx java jsp html htm css scss less json xml yaml yml properties ini md txt toml py rs go c h cpp hpp cs php rb kt kts swift sql sh bash bat cmd ps1 gradle vue svelte dart lua r pl conf cfg csv svg'.split(' '));
+const BINARY = new Set('png jpg jpeg gif webp ico icns bmp tif tiff avif heic psd ai sketch fig pdf doc docx xls xlsx ppt pptx zip 7z rar gz tgz bz2 xz tar exe msi dll so dylib apk ipa dmg iso mp4 mkv webm avi mov mp3 wav ogg flac m4a aac woff woff2 ttf otf eot class jar war pyc o a lib obj bin dat db sqlite sqlite3 lockb'.split(' '));
+const isBin = n => BINARY.has(ext(n));
+const TEXT_NAMES = new Set(['dockerfile','makefile','readme','license','.gitignore','.editorconfig','.prettierrc','.eslintrc']);
+const ALWAYS_SKIP = new Set(['.git','.svn','.hg','node_modules','.idea','.vscode','__pycache__','.venv','venv','.next','.nuxt','.gradle']);
+const SENSITIVE = [/^\.env(\..*)?$/i, /\.(pem|key|p12|pfx|jks|keystore)$/i, /^id_(rsa|dsa|ecdsa|ed25519)/i, /^\.npmrc$/i, /^\.netrc$/i];
+const SECRET_RX = /-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}/;
+const MAX_DEFAULT = 2e6;
+
+const S = { root:null, rawFiles:null, name:'Project', files:[], ignored:[], tree:null, busy:false, text:'', query:'' };
+
+/* ---------- helpers ---------- */
+const ext = n => { const a = n.toLowerCase().split('.'); return a.length > 1 ? a.pop() : ''; };
+const fmt = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(1) + ' MB';
+const tok = chars => { const t = Math.ceil(chars/4); return t < 1000 ? t + '' : (t/1000).toFixed(t < 1e5 ? 1 : 0) + 'k'; };
+const isText = n => TEXT.has(ext(n)) || TEXT_NAMES.has(n.toLowerCase());
+const isSensitive = n => SENSITIVE.some(r => r.test(n));
+const defaultOn = f => isText(f.name) && !BINARY.has(ext(f.name)) && f.size <= MAX_DEFAULT;
+const esc = c => c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+function lsGet(k, d){ try { const v = localStorage.getItem(LS + k); return v == null ? d : JSON.parse(v); } catch { return d; } }
+function lsSet(k, v){ try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch {} }
+function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+
+/* ---------- .gitignore ---------- */
+function compileRule(line, base){
+  line = line.replace(/\r$/, '');
+  if (!line || line[0] === '#') return null;
+  line = line.replace(/([^\\])\s+$/, '$1');
+  let neg = false;
+  if (line[0] === '!') { neg = true; line = line.slice(1); }
+  else if (line.startsWith('\\!') || line.startsWith('\\#')) line = line.slice(1);
+  const dirOnly = line.endsWith('/');
+  if (dirOnly) line = line.slice(0, -1);
+  if (!line) return null;
+  const anchored = line.includes('/');
+  if (line[0] === '/') line = line.slice(1);
+  let re = '';
+  for (let i = 0; i < line.length;) {
+    const c = line[i];
+    if (c === '*') {
+      if (line[i+1] === '*') {
+        if (line[i+2] === '/') { re += '(?:.*/)?'; i += 3; } else { re += '.*'; i += 2; }
+      } else { re += '[^/]*'; i++; }
+    } else if (c === '?') { re += '[^/]'; i++; }
+    else if (c === '[') {
+      const j = line.indexOf(']', i + 1);
+      if (j > i + 1) { let cls = line.slice(i+1, j).replace(/\\/g, '\\\\'); if (cls[0] === '!') cls = '^' + cls.slice(1); re += '[' + cls + ']'; i = j + 1; }
+      else { re += '\\['; i++; }
+    }
+    else if (c === '\\' && i + 1 < line.length) { re += esc(line[i+1]); i += 2; }
+    else { re += esc(c); i++; }
+  }
+  try { return { rx: new RegExp((anchored ? '^' : '^(?:.*/)?') + re + '$'), neg, dirOnly, base }; }
+  catch { return null; }
+}
+function parseIgnore(text, base){ return text.split('\n').map(l => compileRule(l, base)).filter(Boolean); }
+function gitIgnored(rules, path, isDir){
+  let res = false;
+  for (const r of rules) {
+    let rel = path;
+    if (r.base) { if (!path.startsWith(r.base + '/')) continue; rel = path.slice(r.base.length + 1); }
+    if (r.dirOnly && !isDir) continue;
+    if (r.rx.test(rel)) res = !r.neg;
+  }
+  return res;
+}
+function ignoreReason(path, name, isDir, rules){
+  if (isDir && ALWAYS_SKIP.has(name.toLowerCase())) return 'default';
+  if (gitIgnored(rules, path, isDir)) return '.gitignore';
+  if (!isDir && isSensitive(name)) return 'sensitive';
+  return '';
+}
+
+/* ---------- scanning ---------- */
+async function walk(dir, path, rules, out, ign){
+  const entries = [];
+  for await (const [name, h] of dir.entries()) entries.push([name, h]);
+  const gi = entries.find(([n, h]) => n === '.gitignore' && h.kind === 'file');
+  if (gi) { try { rules = rules.concat(parseIgnore(await (await gi[1].getFile()).text(), path)); } catch {} }
+  for (const [name, h] of entries) {
+    if (!path && name === OUT) continue;
+    const p = path ? path + '/' + name : name, isDir = h.kind === 'directory';
+    const why = ignoreReason(p, name, isDir, rules);
+    if (why) { ign.push({ path: p + (isDir ? '/' : ''), why }); continue; }
+    if (isDir) await walk(h, p, rules, out, ign);
+    else { const f = await h.getFile(); out.push({ path: p, name, file: f, size: f.size }); }
+  }
+}
+async function scanList(list, out, ign){
+  const items = list.map(f => ({ f, path: (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name }));
+  const gis = items.filter(x => x.path.split('/').pop() === '.gitignore')
+    .sort((a, b) => a.path.split('/').length - b.path.split('/').length);
+  let rules = [];
+  for (const g of gis) { const base = g.path.split('/').slice(0, -1).join('/'); rules = rules.concat(parseIgnore(await g.f.text(), base)); }
+  const dirCache = new Map();
+  for (const { f, path } of items) {
+    if (path === OUT) continue;
+    const parts = path.split('/'); let skip = false;
+    for (let k = 1; k < parts.length && !skip; k++) {
+      const d = parts.slice(0, k).join('/');
+      if (!dirCache.has(d)) {
+        const why = ignoreReason(d, parts[k-1], true, rules);
+        dirCache.set(d, why);
+        if (why) ign.push({ path: d + '/', why });
+      }
+      if (dirCache.get(d)) skip = true;
+    }
+    if (skip) continue;
+    const why = ignoreReason(path, f.name, false, rules);
+    if (why) { ign.push({ path, why }); continue; }
+    out.push({ path, name: f.name, file: f, size: f.size });
+  }
+}
+
+async function load(){
+  const out = [], ign = [];
+  if (S.root) await walk(S.root, '', [], out, ign); else await scanList(S.rawFiles, out, ign);
+  const prev = new Map(S.files.map(x => [x.path, x.included]));
+  const saved = lsGet('sel.' + S.name.toLowerCase(), {});
+  S.files = out.map(x => ({ ...x, bin: isBin(x.name) })).map(x => ({ ...x, included: x.bin ? false : prev.has(x.path) ? prev.get(x.path) : (x.path in saved ? !!saved[x.path] : defaultOn(x)) }))
+    .sort((a, b) => a.path.localeCompare(b.path));
+  S.ignored = ign.sort((a, b) => a.path.localeCompare(b.path));
+  const oldTree = S.tree; S.tree = makeTree(oldTree);
+  render(); renderIgnored(); meta(); persist();
+}
+function persist(){ const x = {}; S.files.forEach(f => x[f.path] = !!f.included); lsSet('sel.' + S.name.toLowerCase(), x); }
+
+/* ---------- tree ---------- */
+function makeTree(old){
+  const openState = new Map();
+  if (old) dirs(old).forEach(d => openState.set(d.path, d.open));
+  const root = { kind:'dir', name:S.name, path:'', open:true, children:new Map() };
+  for (const r of S.files) {
+    let n = root; const a = r.path.split('/');
+    a.forEach((part, i) => {
+      if (i === a.length - 1) n.children.set(part, { kind:'file', name:part, path:r.path, rec:r });
+      else {
+        const p = a.slice(0, i+1).join('/');
+        if (!n.children.has(part)) n.children.set(part, { kind:'dir', name:part, path:p, open: openState.has(p) ? openState.get(p) : true, children:new Map() });
+        n = n.children.get(part);
+      }
+    });
+  }
+  return root;
+}
+const allRecs = n => n.kind === 'file' ? [n.rec] : [...n.children.values()].flatMap(allRecs);
+const recs = n => allRecs(n).filter(x => !x.bin);
+function dirs(n, a = []){ if (n.kind === 'dir') { a.push(n); for (const c of n.children.values()) dirs(c, a); } return a; }
+const sorted = n => [...n.children.values()].sort((x, y) => x.kind === y.kind ? x.name.localeCompare(y.name) : x.kind === 'dir' ? -1 : 1);
+
+const SVG_DIR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const SVG_FILE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
+const SVG_CARET = '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+function matches(n, q){ return n.kind === 'file' ? n.path.toLowerCase().includes(q) : [...n.children.values()].some(c => matches(c, q)); }
+function nameNode(text, q){
+  const s = document.createElement('span');
+  if (!q) { s.textContent = text; return s; }
+  const i = text.toLowerCase().indexOf(q);
+  if (i < 0) { s.textContent = text; return s; }
+  const m = document.createElement('mark'); m.className = 'hit'; m.textContent = text.slice(i, i + q.length);
+  s.append(text.slice(0, i), m, text.slice(i + q.length));
+  return s;
+}
+function render(){
+  const host = $('tree'); host.innerHTML = '';
+  if (!S.tree) return;
+  const q = S.query;
+  if (!S.files.length) { host.innerHTML = '<div class="empty">No files to show. Check the Ignored files list below.</div>'; return; }
+  if (q && !matches(S.tree, q)) { host.innerHTML = '<div class="empty">No files match “' + q.replace(/</g,'&lt;') + '”.</div>'; return; }
+  host.appendChild(nodeView(S.tree, 0, q));
+}
+function nodeView(n, depth, q){
+  const wrap = document.createDocumentFragment();
+  const row = document.createElement('div'); row.className = 'row'; row.style.paddingLeft = (4 + depth * 16) + 'px';
+  const open = q ? true : n.open;
+  const caret = document.createElement('span'); caret.className = 'caret' + (n.kind === 'dir' ? (open ? ' open' : '') : ' none'); caret.innerHTML = SVG_CARET;
+  const cb = document.createElement('input'); cb.type = 'checkbox';
+  const list = recs(n), on = list.filter(x => x.included).length;
+  cb.checked = list.length > 0 && on === list.length; cb.indeterminate = on > 0 && on < list.length;
+  if (!list.length) { cb.disabled = true; row.classList.add('bin'); row.title = n.kind === 'file' ? 'Shown in the tree only. Images and other binary files cannot be included.' : 'Only binary files here. They appear in the tree only.'; }
+  cb.setAttribute('aria-label', 'Include ' + n.name);
+  const ico = document.createElement('span'); ico.className = 'ico' + (n.kind === 'dir' ? ' dir' : ''); ico.innerHTML = n.kind === 'dir' ? SVG_DIR : SVG_FILE;
+  const nm = nameNode(n.name, n.kind === 'file' ? q : ''); nm.className = 'nm' + (n.kind === 'dir' ? ' dirname' : ''); nm.title = n.path || n.name;
+  row.append(caret, cb, ico, nm);
+  if (n.kind === 'file') { const z = document.createElement('span'); z.className = 'sz'; z.textContent = n.rec.bin ? 'tree only' : fmt(n.rec.size); if (n.rec.bin) z.classList.add('tag'); row.appendChild(z); }
+  wrap.appendChild(row);
+  cb.addEventListener('change', () => { list.forEach(x => x.included = cb.checked); persist(); render(); meta(); guide('files'); });
+  if (n.kind === 'dir') {
+    const toggle = () => { if (q) return; n.open = !n.open; render(); };
+    caret.addEventListener('click', toggle); nm.addEventListener('click', toggle);
+    if (open) for (const c of sorted(n)) if (!q || matches(c, q)) wrap.appendChild(nodeView(c, depth + 1, q));
+  }
+  return wrap;
+}
+function meta(){
+  const a = S.files.filter(x => x.included), bytes = a.reduce((n, x) => n + x.size, 0);
+  const c = `${a.length} ${a.length === 1 ? 'file' : 'files'}`, z = `${fmt(bytes)} · ~${tok(bytes)} tokens`;
+  const pick = S.files.filter(x => !x.bin), bin = S.files.length - pick.length;
+  $('incl').textContent = `${a.length} of ${pick.length} files included` + (bin ? ` · ${bin} images & binary files shown in tree only` : '');
+  $('sumCount').textContent = c; $('sumSize').textContent = z;
+  $('mbCount').textContent = c + ' selected'; $('mbSize').textContent = z;
+  $('generate').disabled = $('mbGo').disabled = !a.length || S.busy;
+  const all = $('selAll'); all.checked = a.length > 0 && a.length === pick.length; all.indeterminate = a.length > 0 && a.length < pick.length;
+}
+function renderIgnored(){
+  $('ignTitle').textContent = `Ignored files (${S.ignored.length})`;
+  const host = $('ignList'); host.innerHTML = '';
+  if (!S.ignored.length) { host.innerHTML = '<div class="empty">Nothing ignored.</div>'; return; }
+  for (const x of S.ignored) {
+    const r = document.createElement('div'); r.className = 'ign';
+    const p = document.createElement('span'); p.className = 'p'; p.textContent = x.path; p.title = x.path;
+    const w = document.createElement('span'); w.className = 'why ' + (x.why === 'sensitive' ? 'sensitive' : ''); w.textContent = x.why;
+    r.append(p, w); host.appendChild(r);
+  }
+}
+
+/* ---------- output ---------- */
+function types(a){ const m = new Map(); a.forEach(f => { const e = (ext(f.name) || 'no ext').toUpperCase(); m.set(e, (m.get(e) || 0) + 1); }); return [...m].sort((x, y) => y[1] - x[1]).map(([e, n]) => `${n} ${e}`).join(', '); }
+function treeText(){
+  const lines = [S.name + '/'];
+  (function draw(n, pre){
+    const c = sorted(n), items = c.filter(x => x.kind === 'dir').map(node => ({ k:'d', node }));
+    const files = c.filter(x => x.kind === 'file'), other = files.filter(x => !x.rec.included && !x.rec.bin);
+    files.filter(x => x.rec.included || x.rec.bin).forEach(node => items.push({ k:'f', node }));
+    if (other.length) items.push({ k:'s', text: '[' + types(other.map(x => x.rec)) + ']' });
+    items.forEach((x, i) => {
+      const last = i === items.length - 1, mark = last ? '└─ ' : '├─ ', next = pre + (last ? '   ' : '│  ');
+      if (x.k === 'd') { lines.push(pre + mark + x.node.name + '/'); draw(x.node, next); }
+      else lines.push(pre + mark + (x.k === 'f' ? x.node.name + (x.node.rec.bin ? '  (binary, not included)' : '') : x.text));
+    });
+  })(S.tree, '');
+  return lines.join('\n');
+}
+async function exact(r){
+  const b = new Uint8Array(await r.file.arrayBuffer());
+  const t = new TextDecoder('utf-8', { fatal:true, ignoreBOM:true }).decode(b);
+  const back = new TextEncoder().encode(t);
+  if (b.length !== back.length || b.some((v, i) => v !== back[i])) throw Error('not exact');
+  return t;
+}
+async function build(){
+  const files = S.files.filter(x => x.included), out = ['PROJECT TREE', '', treeText()], skipped = [], secrets = [];
+  for (let i = 0; i < files.length; i++) {
+    const r = files[i];
+    setStatus(`Reading ${i + 1}/${files.length} · ${r.path}`);
+    let t; try { t = await exact(r); } catch { skipped.push(r.path); continue; }
+    if (SECRET_RX.test(t)) secrets.push(r.path);
+    out.push('', `FILE: ${r.path}`, '', t);
+  }
+  if (skipped.length) out.push('', 'SKIPPED (binary or non-UTF-8)', '', ...skipped.map(x => S.name + '/' + x));
+  return { text: out.join('\n'), count: files.length - skipped.length, skipped, secrets };
+}
+
+/* ---------- save / download ---------- */
+const canWrite = () => !!(S.root && S.root.getFileHandle);
+async function ensureWrite(){
+  let p = 'prompt';
+  try { p = await S.root.queryPermission({ mode:'readwrite' }); } catch {}
+  if (p !== 'granted') try { p = await S.root.requestPermission({ mode:'readwrite' }); } catch {}
+  return p === 'granted';
+}
+async function writeFile(t){ const h = await S.root.getFileHandle(OUT, { create:true }), w = await h.createWritable(); await w.write(t); await w.close(); }
+function download(){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([S.text], { type:'text/plain;charset=utf-8' }));
+  a.download = OUT; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- modal ---------- */
+function modal(title, html, buttons){
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'overlay';
+    const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    m.innerHTML = `<h3>${title}</h3>${html}<div class="acts"></div>`;
+    const acts = m.querySelector('.acts');
+    const close = v => { o.remove(); document.removeEventListener('keydown', key); res(v); };
+    const key = e => { if (e.key === 'Escape') close(null); };
+    buttons.forEach(b => { const x = document.createElement('button'); x.type = 'button'; x.className = 'btn' + (b.primary ? ' primary' : ''); x.textContent = b.label; x.addEventListener('click', () => close(b.value)); acts.appendChild(x); });
+    o.addEventListener('click', e => { if (e.target === o) close(null); });
+    document.addEventListener('keydown', key);
+    o.appendChild(m); document.body.appendChild(o); acts.lastChild.focus();
+  });
+}
+
+
+/* ---------- steps + guide ---------- */
+const STEPS = {
+  open:   ['Open a project', 'Turn a project folder into one clean text file for AI.'],
+  files:  ['Pick files', 'Choose what goes into AI_Context.txt.'],
+  result: ['Share context', 'Your AI_Context.txt is ready to use.']
+};
+const GUIDE = {
+  open:   ['How it works', 'Open a project folder to start.', 'ContextLy reads the folder on this device and builds one text file with the folder tree and the exact contents of the files you pick.'],
+  files:  ['What goes in the file', 'Review the selection, then generate.', 'Images and other binary files can’t be included, but they still appear in the folder tree. Ignored files (.gitignore, build folders, secrets like .env) are skipped entirely.'],
+  result: ['Share with your AI', 'Copy the text or download the file.', 'Paste it into any AI chat or attach AI_Context.txt. Change the selection with Edit files.'],
+  saved:  ['Saved in your project', 'AI_Context.txt is in the project folder.', 'Attach it from there, or copy it here. Generating again updates the same file.']
+};
+let step = 'open', gKey = '';
+function guide(k){
+  if (k === 'files' && step !== 'files') return;
+  if (k === gKey) return; gKey = k;
+  const [t, l, d] = GUIDE[k];
+  $('gTitle').textContent = t; $('gLead').textContent = l; $('gDetail').textContent = d;
+  const b = $('gBody'); b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap');
+}
+function show(s, g){
+  step = s;
+  $('vOpen').classList.toggle('hidden', s !== 'open');
+  $('vFiles').classList.toggle('hidden', s !== 'files');
+  $('vResult').classList.toggle('hidden', s !== 'result');
+  document.querySelector('.tool').classList.toggle('compact', s === 'files');
+  $('title').textContent = STEPS[s][0]; $('sub').textContent = STEPS[s][1];
+  guide(g || s);
+  const bar = s === 'files'; $('mbar').classList.toggle('hidden', !bar); document.body.classList.toggle('has-mbar', bar);
+  document.querySelectorAll('.app-only').forEach(x => x.classList.toggle('hidden', s === 'open'));
+  if (matchMedia('(max-width:850px)').matches) window.scrollTo({ top: 0 });
+}
+function setStatus(t){ $('working').textContent = t; }
+
+/* ---------- generate ---------- */
+async function generate(){
+  if (S.busy || !S.files.some(x => x.included)) return;
+  let save = $('saveIn').checked && canWrite();
+  if (save && !lsGet('saveIntro', false)) {
+    const ok = await modal('Save in project folder',
+      `<p>ContextLy will write <b>${OUT}</b> into the root of <b>${S.name.replace(/</g,'&lt;')}</b> and update it each time you generate.</p><p>Your browser will ask for permission to edit files in this folder. Nothing else is changed.</p>`,
+      [{ label:'Cancel', value:false }, { label:'Allow & continue', value:true, primary:true }]);
+    if (!ok) return;
+    lsSet('saveIntro', true);
+  }
+  if (save && !(await ensureWrite())) { save = false; toast('No write permission. Use Download instead.'); }
+  S.busy = true; meta();
+  try {
+    setStatus('Refreshing files…'); if (S.root) await load();
+    const r = await build();
+    S.text = r.text; $('output').value = r.text;
+    const w = $('warn');
+    w.textContent = r.secrets.length ? '⚠ Possible secrets in: ' + r.secrets.join(', ') + '. Check before sharing.' : '';
+    w.classList.toggle('hidden', !r.secrets.length);
+    $('resSum').textContent = `${r.count} files · ${fmt(new Blob([r.text]).size)} · ~${tok(r.text.length)} tokens` + (r.skipped.length ? ` · ${r.skipped.length} skipped (binary)` : '');
+    let saved = false;
+    if (save) {
+      try { await writeFile(r.text); saved = true; }
+      catch (e) {
+        const d = await modal("Couldn't save to folder", `<p>The browser blocked writing to the folder.</p><p>You can download the file instead.</p>`,
+          [{ label:'Close', value:false }, { label:'Download', value:true, primary:true }]);
+        if (d) download();
+      }
+    }
+    $('stateText').textContent = saved ? 'Saved to ' + S.name + '/' + OUT : 'Context ready';
+    setStatus('');
+    show('result', saved ? 'saved' : 'result');
+    $('state').focus({ preventScroll:true });
+  } catch (e) { setStatus('Failed: ' + e.message); }
+  finally { S.busy = false; meta(); }
+}
+
+/* ---------- open ---------- */
+async function openWith(root, list){
+  S.root = root || null; S.rawFiles = list || null; S.files = []; S.tree = null; S.text = ''; S.query = '';
+  S.name = root ? root.name : ((list[0].webkitRelativePath || '').split('/')[0] || 'Project');
+  $('project').textContent = S.name; $('q').value = ''; $('output').value = ''; $('ignBox').open = false;
+  const cw = canWrite();
+  $('saveWrap').classList.toggle('hidden', !cw);
+  $('saveIn').checked = cw && lsGet('saveOn', false);
+  gKey = ''; show('files');
+  setStatus('Reading folder…');
+  try { await load(); setStatus(''); } catch (e) { setStatus('Could not read folder: ' + e.message); }
+}
+async function pick(){
+  if (!window.showDirectoryPicker) { $('picker').click(); return; }
+  try { await openWith(await showDirectoryPicker({ mode:'read' })); }
+  catch (e) { if (e.name !== 'AbortError') $('picker').click(); }
+}
+$('choose').addEventListener('click', pick);
+$('change').addEventListener('click', pick);
+$('picker').addEventListener('change', e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) openWith(null, l); });
+
+/* ---------- wiring ---------- */
+function setAll(v){ S.files.forEach(x => x.included = v && !x.bin); persist(); render(); meta(); }
+$('selAll').addEventListener('change', e => setAll(e.target.checked));
+$('collapse').addEventListener('click', () => { if (!S.tree) return; dirs(S.tree).forEach(d => d.open = d === S.tree); render(); });
+let qt; $('q').addEventListener('input', e => { clearTimeout(qt); qt = setTimeout(() => { S.query = e.target.value.trim().toLowerCase(); render(); }, 120); });
+$('generate').addEventListener('click', generate);
+$('mbGo').addEventListener('click', generate);
+$('edit').addEventListener('click', () => show('files'));
+$('saveIn').addEventListener('change', e => lsSet('saveOn', e.target.checked));
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(S.text); toast('Copied. Paste it into your AI chat.'); }
+  catch { const t = $('output'); t.closest('details').open = true; t.focus(); t.select(); document.execCommand('copy'); toast('Copied'); }
+});
+$('download').addEventListener('click', () => { download(); toast('Downloading ' + OUT); });
+
+const menu = $('menu');
+function closeMenu(){ menu.classList.add('hidden'); $('menuBtn').setAttribute('aria-expanded', 'false'); }
+$('menuBtn').addEventListener('click', e => { e.stopPropagation(); const h = menu.classList.toggle('hidden'); $('menuBtn').setAttribute('aria-expanded', String(!h)); });
+document.addEventListener('click', e => { if (!menu.contains(e.target)) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+$('mRefresh').addEventListener('click', async () => {
+  closeMenu();
+  if (!S.root) { toast('Re-open the folder to refresh'); return; }
+  try { await load(); toast('Files refreshed'); } catch (e) { toast('Refresh failed'); }
+});
+$('mOpen').addEventListener('click', () => { closeMenu(); S.root = null; S.rawFiles = null; gKey = ''; show('open'); });
+$('mAbout').addEventListener('click', () => { closeMenu(); modal('About ContextLy',
+  `<p>Turns a project folder into one text file (${OUT}) with the folder tree and the exact contents of the files you pick, ready to paste into any AI.</p>
+   <p>Files in <b>.gitignore</b>, common build/tool folders, and sensitive files like <b>.env</b> or private keys are skipped automatically. See them under Ignored files.</p>
+   <p>Everything runs in your browser. Nothing is uploaded. Your file selections are remembered on this device.</p><p style="color:var(--faint)">ContextLy by Ashu · Runs in your browser. No account, no uploads.</p>`,
+  [{ label:'Close', value:null, primary:true }]); });
+
+/* ---------- drag & drop ---------- */
+const drop = $('drop'); let depth = 0;
+const isFileDrag = e => [...(e.dataTransfer?.types || [])].includes('Files');
+window.addEventListener('dragenter', e => { if (!isFileDrag(e)) return; e.preventDefault(); depth++; drop.classList.add('drag'); });
+window.addEventListener('dragover', e => { if (!isFileDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+window.addEventListener('dragleave', e => { if (!isFileDrag(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.classList.remove('drag'); });
+window.addEventListener('drop', async e => {
+  if (!isFileDrag(e)) return; e.preventDefault(); depth = 0; drop.classList.remove('drag');
+  if (S.busy) return;
+  const items = [...(e.dataTransfer.items || [])].filter(x => x.kind === 'file');
+  try {
+    if (items.length !== 1 || typeof items[0].getAsFileSystemHandle !== 'function') throw 0;
+    const h = await items[0].getAsFileSystemHandle();
+    if (!h || h.kind !== 'directory') throw 0;
+    await openWith(h);
+  } catch { modal('Drop a folder', '<p>Drop one whole folder, or use <b>Choose folder</b>.</p>', [{ label:'OK', value:null, primary:true }]); }
+});
+
+show('open');
+</script>
+</body>
+</html>

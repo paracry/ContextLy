@@ -1,0 +1,22 @@
+REPO NAME
+ContextLy
+
+ABOUT → DESCRIPTION  (max 350 chars)
+Turn a project folder into one clean text file for AI: folder tree plus the files you pick. Respects .gitignore, skips secrets, runs locally in your browser.
+
+ABOUT → WEBSITE
+https://paracry.github.io/ContextLy/
+(tick "Use your GitHub Pages website")
+
+ABOUT → TOPICS
+ai, llm, prompt, context, codebase, gitignore, developer-tools, browser-tool, github-pages, ly-tools
+
+SETTINGS → PAGES
+Source: Deploy from a branch → main → / (root)
+
+HUBLY CHECKLIST
+- Repo name ends with "Ly"          → shows up in HubLy
+- GitHub Pages turned on            → required
+- manifest.webmanifest              → card name, description, icon, color
+- icon.png in the root              → card icon
+- No service worker                 → not installable, not a PWA
