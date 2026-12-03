@@ -49,14 +49,4 @@ Everything runs in your browser. No account, no server, no uploads. Selections a
 | Drag and drop a folder | ✅ | — |
 | Save in project folder | ✅ | — (download instead) |
 
-## Files
-
-| File | Purpose |
-|---|---|
-| `index.html` | The whole app. No build step, no dependencies. |
-| `icon.svg`, `icon.png` | App icon, also used by HubLy. |
-| `manifest.webmanifest` | Name, description, icon and color for HubLy. Not a PWA. |
-
-## Run it yourself
-
-Download `index.html` and open it in a browser, or fork the repo and turn on **GitHub Pages** (Settings → Pages → Deploy from branch → `main` / root).
+Made by **ashu**
