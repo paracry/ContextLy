@@ -7,10 +7,8 @@
 <meta name="color-scheme" content="light">
 <meta name="description" content="Turn a project folder into one clean text file for AI: folder tree plus the files you pick. Runs locally in your browser.">
 <title>ContextLy</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="icon" type="image/png" sizes="512x512" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23231A45'/%3E%3Cg fill='none' stroke='%23F3F0FF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 12h-3a3 3 0 0 0-3 3v6l-3 3 3 3v6a3 3 0 0 0 3 3h3M30 12h3a3 3 0 0 1 3 3v6l3 3-3 3v6a3 3 0 0 1-3 3h-3'/%3E%3C/g%3E%3Cpath d='M20 20h8M20 24h8M20 28h5' stroke='%23C9B8FF' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
   --ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
@@ -18,7 +16,7 @@
   --night:#231A45; --line-n:#ffffff2b; --on-night:#F3F0FF; --ly:#C9B8FF;
   --bg:#F4F1FD; --paper:#FCFBFF; --soft:#ECE7FC; --tool:#F1EDFC; --border:#DCD4F7; --line:#E5DFF9;
   --accent:#6A4BD6; --accent-h:#5838C2; --label:#7A62C9;
-  --text:#1E1A44; --muted:#625E86; --faint:#9893B5;
+  --text:#1E1A44; --muted:#625E86; --faint:#7D7899;
   --good:#1D6B49; --good-bg:#E8F4EC; --good-b:#BCD9C6;
   --warn:#7A5208; --warn-bg:#FFF2D6;
 }
@@ -60,7 +58,9 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .intro{flex:none;margin-bottom:clamp(12px,2.8dvh,27px)}
 .intro h1{margin:0 0 7px;font-size:clamp(30px,4vw,42px);line-height:1.06;letter-spacing:-.04em;font-weight:650}
 .intro p{margin:0;color:var(--muted);font-size:14px;max-width:48ch}
-.guide{min-width:0;border-left:1px solid var(--border);padding-left:clamp(15px,2.4vw,32px);display:flex;flex-direction:column;justify-content:center}
+.guide{min-width:0;border-left:1px solid var(--border);padding-left:clamp(15px,2.4vw,32px);display:flex;flex-direction:column;justify-content:safe center;overflow:auto;scrollbar-width:thin}
+.g-extra{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--muted)}
+.g-now{margin:0;padding:6px 9px;border-radius:8px;background:var(--soft);color:var(--text)}
 .g-label{font-size:10px;font-weight:800;letter-spacing:.19em;color:var(--label);margin:0 0 12px}
 .guide h2{font-size:clamp(15px,1.35vw,20px);line-height:1.25;margin:0 0 9px}
 .g-lead{font-weight:650;margin:0 0 5px;font-size:14px}
@@ -93,11 +93,11 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .box{border:1px solid var(--border);border-radius:13px;background:var(--paper);overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .box-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding:4px 8px 4px 12px;background:var(--tool);border-bottom:1px solid var(--line)}
 .selall{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px;cursor:pointer;min-height:28px}
-.selall input,.row input,.check input{width:15px;height:15px;margin:0;accent-color:var(--accent);flex:none}
+.selall input,.row input{width:15px;height:15px;margin:0;accent-color:var(--accent);flex:none}
 .search{flex:none;position:relative;border-bottom:1px solid var(--line)}
 .search input{width:100%;height:32px;border:0;padding:0 12px 0 34px;background:transparent;outline:0;font-size:13.5px}
 .search svg{position:absolute;left:12px;top:9px;color:var(--faint)}
-.tree{flex:1;min-height:120px;overflow:auto;padding:4px 5px 4px 4px;scrollbar-width:thin;scrollbar-color:#BFAEF0 transparent;font-size:12px;line-height:1.2}
+.tree{flex:1;min-height:120px;overflow:auto;padding:4px 5px 4px 4px;scrollbar-width:thin;font-size:12px;line-height:1.2}
 .row{height:24px;display:flex;align-items:center;gap:6px;padding-right:8px;border-radius:6px;white-space:nowrap}
 .row:hover{background:var(--soft)}
 .caret{width:16px;flex:0 0 16px;display:grid;place-items:center;color:var(--faint);cursor:pointer;transition:transform .15s}
@@ -111,24 +111,59 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .row.bin .nm{color:var(--faint)}
 .row.bin input{opacity:.35}
 .sz.tag{font-size:10px;font-weight:700;color:var(--faint);background:var(--soft);padding:1px 6px;border-radius:99px}
-.tree:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #6A4BD655}
+.hv{flex:none;margin-left:auto;font-size:10px;font-weight:750;color:var(--warn);background:var(--warn-bg);border:1px solid #EBCF97;padding:0 6px;border-radius:99px;line-height:16px}
+.hv + .sz{margin-left:0}
+.box.treeonly .row input,.box.treeonly .selall{display:none}
+.opts{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.tonly{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--text);font-weight:600;cursor:pointer;user-select:none}
+.tonly input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+/* excluded pill under the tree */
+.btn.review{flex:0 1 auto;min-width:0;max-width:100%;min-height:30px;padding:0 10px 0 12px;gap:6px;font-size:12.5px;font-weight:650;color:var(--text);border-radius:99px;border-color:#B9A8EE;box-shadow:0 2px 0 #D3C8F5}
+.btn.review:hover:not(:disabled){border-color:var(--accent);background:#F2EEFD}
+.btn.review .rv-arr{font-size:16px;line-height:1;color:var(--accent)}
+/* token meter: 128k sits in the middle */
+.g-now{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.g-now b{font-size:17px;font-variant-numeric:tabular-nums}
+.meter{position:relative;height:8px;border-radius:99px;background:var(--line);margin:9px 0 5px}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:var(--accent);transition:width .25s,background .25s}
+.meter i.big{background:#D64545}
+.meter::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--text);opacity:.55}
+.m-scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.m-scale span:nth-child(2){font-weight:700;color:var(--muted)}
+.g-verdict{margin:8px 0 0;font-weight:650;color:var(--accent)}
+.g-verdict.big{color:#B23131}
+/* "not in your output" popup */
+.ex-search{position:relative;margin:0 0 12px}
+.ex-search input{width:100%;height:34px;border:1px solid var(--border);border-radius:9px;background:var(--paper);padding:0 12px 0 32px;font-size:13.5px;outline:0}
+.ex-search input:focus{border-color:var(--accent)}
+.ex-search svg{position:absolute;left:11px;top:10px;color:var(--faint)}
+.rv-sec h4 small{font-weight:600;color:var(--faint);margin-left:4px}
+.ign input{width:15px;height:15px;margin:0;accent-color:var(--accent);flex:none}
+label.ign{cursor:pointer}
+.ign.on .p{color:var(--text)}
+.why.bin{background:var(--soft);color:var(--muted)}
+.why.off{background:#EEF0F4;color:#4B5468}
+.more-row{display:block;margin:4px 6px 2px}
 .hit{background:#FFE8A3;border-radius:3px;color:inherit}
 .empty{padding:14px;color:var(--muted);font-size:13px}
-details.ign-box{flex:none;border-top:1px solid var(--line);background:var(--tool)}
-details.ign-box summary{list-style:none;cursor:pointer;padding:6px 12px;display:flex;align-items:center;gap:8px;font-weight:650;font-size:12.5px;color:var(--muted)}
-details.ign-box summary::-webkit-details-marker{display:none}
-details.ign-box[open] summary .caret{transform:rotate(90deg)}
-.ign-list{max-height:150px;overflow:auto;padding:0 8px 8px;background:var(--paper)}
 .ign{display:flex;align-items:center;gap:8px;min-height:26px;padding:0 6px;font-size:12.5px}
 .ign .p{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 .why{margin-left:auto;flex:none;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--accent)}
 .why.sensitive{background:var(--warn-bg);color:var(--warn)}
-.incl{flex:none;padding:5px 2px 0;color:var(--muted);font-size:12.5px}
+.incl{min-width:0;padding:0 2px;color:var(--muted);font-size:12.5px}
+.incl-row{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;padding-top:6px}
+.modal.wide{width:min(640px,100%);max-height:min(82dvh,760px);display:flex;flex-direction:column}
+.rv-body{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;margin:0 -6px;padding:0 6px}
+.rv-sec{margin:0 0 16px}
+.rv-sec h4{margin:0 0 2px;font-size:13px;letter-spacing:.02em}
+.rv-hint{margin:0 0 8px!important;font-size:12.5px!important}
+.rv-list{border:1px solid var(--border);border-radius:10px;background:var(--paper);padding:4px}
 .controls{flex:none;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:clamp(6px,1.4dvh,14px)}
 .sum{display:flex;align-items:baseline;gap:10px;margin-right:auto;min-width:0}
 .sum strong{font-size:17px}
 .sum span{color:var(--muted);font-size:13px}
-.check{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted);cursor:pointer;user-select:none}
+.fmt{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--muted)}
+.fmt select{height:32px;padding:0 8px;border:1px solid var(--border);border-radius:8px;background:var(--paper);color:var(--text);font:inherit;font-weight:650}
 .working{flex-basis:100%;color:var(--muted);font-size:12.5px}
 .working:empty{display:none}
 
@@ -136,16 +171,19 @@ details.ign-box[open] summary .caret{transform:rotate(90deg)}
 .state{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:650;color:var(--good);background:var(--good-bg);border:1px solid var(--good-b);border-radius:10px;padding:10px 13px;margin:0 0 10px;animation:lift .28s ease both}
 .res-sum{color:var(--muted);font-size:13.5px;margin:0 0 12px}
 .warnbox{margin:0 0 12px;padding:9px 12px;border-radius:9px;background:var(--warn-bg);color:var(--warn);font-size:13px;border:1px solid #EBCF97}
-.methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}
+.methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:0 0 12px}
 .method{display:grid;grid-template-columns:26px minmax(0,1fr) 14px;align-items:center;gap:12px;min-height:80px;padding:12px 14px;text-align:left;border:1px solid #B9A8EE;border-radius:12px;background:var(--paper);box-shadow:0 2px 0 #D3C8F5;transition:transform .2s,background .2s,border-color .2s;animation:lift .35s ease both}
 .method:nth-child(2){animation-delay:.07s}
+.saved-note{display:flex;align-items:center;gap:7px;margin:-2px 0 12px;font-size:13px;font-weight:600;color:var(--good);overflow-wrap:anywhere}
+.method small{overflow-wrap:anywhere}
 .method:hover{transform:translateY(-3px);background:#F2EEFD;border-color:var(--accent)}
 .method svg{width:22px;height:22px;color:var(--accent)}
 .method strong{display:block;font-size:15px}
 .method small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4}
 .method .arr{color:var(--accent);font-size:22px}
 details.preview{border:1px solid var(--border);border-radius:11px;background:var(--paper);margin-bottom:12px}
-details.preview summary{cursor:pointer;padding:10px 13px;font-weight:650;font-size:13.5px;color:var(--text)}
+details.preview summary{cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 13px;font-weight:650;font-size:13.5px;color:var(--text)}
+details.preview summary .btn{margin-left:auto}
 details.preview textarea{display:block;width:calc(100% - 20px);margin:0 10px 10px;height:clamp(140px,30dvh,320px);resize:none;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px;font:12px/1.55 var(--mono);white-space:pre;color:var(--text);outline:0}
 .res-actions{display:flex;gap:8px;flex-wrap:wrap}
 
@@ -156,7 +194,14 @@ details.preview textarea{display:block;width:calc(100% - 20px);margin:0 10px 10p
 .overlay{position:fixed;inset:0;z-index:50;background:#140e30b3;backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px;animation:fade .15s ease}
 .modal{width:min(440px,100%);background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 20px 55px #0d082a80;animation:pop .2s ease}
 .modal h3{margin:0 0 8px;font-size:18px}
+.modal:not(.wide){max-height:calc(100dvh - 36px);overflow:auto}
 .modal p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.about h4{margin:14px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--label)}
+.about ol,.about ul{margin:0 0 4px;padding-left:20px;color:var(--muted);font-size:13.5px;line-height:1.55}
+.about li{margin:0 0 3px}
+.about b{color:var(--text)}
+.about .lead{font-size:14.5px;color:var(--text)}
+.about .foot{margin:16px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint)}
 .modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;padding:11px 18px;border-radius:11px;background:var(--text);color:var(--on-night);font-size:13.5px;animation:fade .2s ease}
 
@@ -167,7 +212,8 @@ details.preview textarea{display:block;width:calc(100% - 20px);margin:0 10px 10p
 
 /* ---------- desktop: TransferLy 80vw, fits the screen ---------- */
 @media (min-width:851px){
-  .app{width:80vw;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  body{zoom:.9}
+  .app{width:min(80vw,1500px);height:calc(100dvh / .9);display:grid;grid-template-rows:auto minmax(0,1fr)}
   .stage{min-height:0;display:grid}
   .island{height:100%;min-height:0;overflow:hidden;padding:clamp(16px,3dvh,32px) clamp(18px,2.8vw,42px)}
   .layout{height:100%;min-height:0}
@@ -217,6 +263,14 @@ details.preview textarea{display:block;width:calc(100% - 20px);margin:0 10px 10p
 @keyframes spin{to{transform:rotate(360deg)}}
 button.caret{border:0;background:none;padding:0;min-height:24px}
 .tree-more{margin:6px 8px}
+
+/* Scrollbars: thumb only, no track or arrows */
+*::-webkit-scrollbar{width:8px;height:8px;background:transparent}
+*::-webkit-scrollbar-track,*::-webkit-scrollbar-corner{background:transparent}
+*::-webkit-scrollbar-button{display:none;width:0;height:0}
+*::-webkit-scrollbar-thumb{background:#BFAEF0;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+*::-webkit-scrollbar-thumb:hover{background-color:#9F88E6}
+@supports (-moz-appearance:none){*{scrollbar-width:thin;scrollbar-color:#BFAEF0 transparent}}
 </style>
 </head>
 <body>
@@ -228,11 +282,13 @@ button.caret{border:0;background:none;padding:0;min-height:24px}
     </div>
     <div class="spacer"></div>
     <div class="menu-wrap">
-      <button id="menuBtn" class="icon-btn" type="button" aria-label="More" aria-haspopup="true" aria-expanded="false">⋯</button>
-      <div id="menu" class="menu hidden" role="menu">
-        <button id="mRefresh" class="app-only hidden" type="button" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Refresh files</button>
-        <button id="mOpen" class="app-only hidden" type="button" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open another folder</button>
-        <button id="mAbout" type="button" role="menuitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About</button>
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="More" aria-expanded="false">⋯</button>
+      <div id="menu" class="menu hidden">
+        <button id="mRefresh" class="app-only hidden" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Refresh files</button>
+        <button id="mOpen" class="app-only hidden" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Open another folder</button>
+        <button id="mSaveDir" type="button" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg><span id="mSaveDirText">Choose save folder</span></button>
+        <button id="mForget" type="button" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Stop saving to folder</button>
+        <button id="mAbout" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>About</button>
       </div>
     </div>
   </header>
@@ -257,7 +313,7 @@ button.caret{border:0;background:none;padding:0;min-height:24px}
           <!-- step 2 -->
           <section id="vFiles" class="view files hidden">
             <div class="ftbar"><strong id="project">Project</strong><button id="change" class="btn sm" type="button">Change folder</button></div>
-            <div class="box">
+            <div id="box" class="box">
               <div class="box-head">
                 <label class="selall"><input id="selAll" type="checkbox"> Select all</label>
                 <button id="collapse" class="btn sm" type="button">Collapse all</button>
@@ -271,16 +327,16 @@ button.caret{border:0;background:none;padding:0;min-height:24px}
   <button id="cancel" class="btn sm" type="button">Cancel</button>
   <progress id="progress" aria-label="Files processed" hidden></progress>
 </div>
-<div id="tree" class="tree" tabindex="0" aria-label="Project files"></div>
-              <details id="ignBox" class="ign-box">
-                <summary><span class="caret"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M3 1.5 7 5 3 8.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span id="ignTitle">Ignored files</span></summary>
-                <div id="ignList" class="ign-list"></div>
-              </details>
+<div id="tree" class="tree" aria-label="Project files"></div>
             </div>
-            <div id="incl" class="incl" role="status"></div>
+<div class="incl-row"><div id="incl" class="incl" role="status"></div><button id="review" class="btn review" type="button" hidden aria-haspopup="dialog"></button></div>
             <div class="controls">
               <div class="sum"><strong id="sumCount">0 files</strong><span id="sumSize"></span></div>
-              <label id="saveWrap" class="check"><input id="saveIn" type="checkbox"> Save in project folder</label>
+              <div class="opts">
+                <label class="tonly" title="Share just the folder structure, no file contents"><input id="treeOnly" type="checkbox"> Folder tree only</label>
+                <label class="fmt">Format <select id="fmt"><option value="txt">TXT</option><option value="md">MD</option><option value="xml">XML</option></select></label>
+              </div>
+
               <button id="generate" class="btn primary" type="button">Generate</button>
               <div id="working" class="working" aria-live="polite"></div>
             </div>
@@ -292,16 +348,17 @@ button.caret{border:0;background:none;padding:0;min-height:24px}
             <p id="resSum" class="res-sum"></p>
             <div id="warn" class="warnbox hidden"></div>
             <div class="methods">
-              <button id="copy" class="method" type="button">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2"/></svg>
-                <span><strong>Copy text</strong><small>Paste it straight into any AI chat.</small></span><span class="arr" aria-hidden="true">›</span>
-              </button>
               <button id="download" class="method" type="button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg>
                 <span><strong>Download file</strong><small id="downloadHint">Save the context file and attach it to your chat.</small></span><span class="arr" aria-hidden="true">›</span>
               </button>
+              <button id="saveDir" class="method" type="button" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6m-3-3 3 3 3-3"/></svg>
+                <span><strong id="saveDirTitle">Save to folder</strong><small id="saveDirHint">Pick a folder once. Saves there for this session.</small></span><span class="arr" aria-hidden="true">›</span>
+              </button>
             </div>
-            <details class="preview"><summary>Preview</summary><textarea id="output" readonly spellcheck="false" aria-label="Generated context"></textarea></details>
+            <p id="savedNote" class="saved-note" role="status" hidden></p>
+              <details class="preview"><summary>Preview <button id="copyAll" class="btn sm" type="button">Copy all</button></summary><textarea id="output" readonly spellcheck="false" aria-label="Generated context"></textarea></details>
             <div class="res-actions">
               <button id="edit" class="btn" type="button">Edit files</button>
             </div>
@@ -311,6 +368,12 @@ button.caret{border:0;background:none;padding:0;min-height:24px}
         <aside class="guide" aria-live="polite">
           <p class="g-label">GUIDE</p>
           <div id="gBody"><h2 id="gTitle"></h2><p id="gLead" class="g-lead"></p><p id="gDetail" class="g-detail"></p></div>
+          <div id="gExtra" class="g-extra" hidden>
+            <p class="g-now"><span>Your selection</span><b id="gTok">0 tokens</b></p>
+            <div class="meter" aria-hidden="true"><i id="meterBar"></i></div>
+            <div class="m-scale" aria-hidden="true"><span>0</span><span>128k</span><span>2M+</span></div>
+            <p id="gVerdict" class="g-verdict" role="status"></p>
+          </div>
         </aside>
       </div>
     </div>
@@ -325,33 +388,47 @@ button.caret{border:0;background:none;padding:0;min-height:24px}
 'use strict';
 const $ = id => document.getElementById(id);
 const LEGACY_OUT = 'AI_Context.txt';
-const outName = () => (S.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim().replace(/[. ]+$/, '').slice(0, 100).replace(/[\uD800-\uDBFF]$/, '') || 'Project') + '_Context.txt';
-const isOutput = p => p === LEGACY_OUT || p === outName();
-const escHTML = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const FORMATS = ['txt','md','xml'];
+const safeName = () => (S.name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim().replace(/[. ]+$/, '').slice(0, 100).replace(/[\uD800-\uDBFF]$/, '') || 'Project');
+const outName = () => safeName() + (S.mode === 'tree' ? '_Tree.' : '_Context.') + S.fmt;
+const isOutput = p => p === LEGACY_OUT || ['_Context.', '_Tree.'].some(k => FORMATS.some(f => p === safeName() + k + f));
+const isOutputFile = (dir, name) => (!dir && isOutput(name)) || (S.outRel !== null && dir === S.outRel && /_(Context|Tree)\.(txt|md|xml)$/i.test(name));
 const LS = 'contextly.';
 
-const TEXT = new Set('js mjs cjs jsx ts tsx java jsp html htm css scss less json xml yaml yml properties ini md txt toml py rs go c h cpp hpp cs php rb kt kts swift sql sh bash bat cmd ps1 gradle vue svelte dart lua r pl conf cfg csv svg'.split(' '));
-const BINARY = new Set('png jpg jpeg gif webp ico icns bmp tif tiff avif heic psd ai sketch fig pdf doc docx xls xlsx ppt pptx zip 7z rar gz tgz bz2 xz tar exe msi dll so dylib apk ipa dmg iso mp4 mkv webm avi mov mp3 wav ogg flac m4a aac woff woff2 ttf otf eot class jar war pyc o a lib obj bin dat db sqlite sqlite3 lockb'.split(' '));
+const TEXT = new Set('js mjs cjs jsx ts tsx java jsp html htm css scss less json xml yaml yml properties ini md txt toml py rs go c h cpp hpp cs php rb kt kts swift sql sh bash bat cmd ps1 gradle vue svelte dart lua r pl conf cfg csv svg xsl xslt xsd wsdl jspf tld tag log vm ftl groovy scala tf proto graphql env.example'.split(' '));
+const BINARY = new Set('png jpg jpeg jpe jfif gif webp ico icns cur bmp tif tiff avif heic heif jxl jp2 tga dds exr hdr psd ai eps sketch fig xcf raw cr2 nef arw dng pdf doc docx docm dot dotx xls xlsx xlsm xlsb xlt ppt pptx pptm pps ppsx odt ods odp odg epub mobi chm xps oxps one msg pst zip 7z rar gz tgz bz2 tbz2 xz txz lz lzma zst tar cab arj lzh vsix nupkg snupkg whl egg ear aar crx xpi apk aab ipa appx appxbundle msix msixbundle deb rpm snap exe msi msp dll so dylib sys drv ocx scr efi elf bin o obj a lib ko pdb ilk idb pch gch class jar war pyc pyo pyd beam wasm node dex odex dmg iso img vhd vhdx vmdk qcow2 ova mp4 mkv webm avi mov wmv flv m4v mpg mpeg 3gp mp3 wav ogg oga opus flac m4a aac wma aiff mid midi amr woff woff2 ttf otf eot ttc fon pfb db sqlite sqlite3 mdb accdb dbf frm ibd myd myi ldf mdf ndf parquet avro orc feather arrow npy npz pkl pickle h5 hdf5 onnx pt pth ckpt safetensors tflite mat sav dta lockb dat swf fla blend fbx glb 3ds max dwg p12 pfx jks keystore ser'.split(' '));
 const isBin = n => BINARY.has(ext(n));
-const TEXT_NAMES = new Set(['dockerfile','makefile','readme','license','.gitignore','.editorconfig','.prettierrc','.eslintrc']);
-const ALWAYS_SKIP = new Set(['.git','.svn','.hg','node_modules','.idea','.vscode','__pycache__','.venv','venv','.next','.nuxt','.gradle']);
+const TEXT_NAMES = new Set(['dockerfile','makefile','readme','license','jenkinsfile','procfile','.gitignore','.gitattributes','.dockerignore','.editorconfig','.prettierrc','.eslintrc','.babelrc','.classpath','.project']);
+const ALWAYS_SKIP = new Set(['.git','.svn','.hg','node_modules','.idea','.vscode','__pycache__','.venv','venv','.next','.nuxt','.gradle','.settings','.metadata']);
+const SKIP_FILES = new Set(['thumbs.db','.ds_store','desktop.ini']);
 const SENSITIVE = [/^\.env(\..*)?$/i, /\.(pem|key|p12|pfx|jks|keystore)$/i, /^id_(rsa|dsa|ecdsa|ed25519)/i, /^\.npmrc$/i, /^\.netrc$/i];
-const SECRET_RX = /-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}/;
-const MAX_DEFAULT = 2e6;
+const SECRETS = [
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}/,
+  /(?:password|passwd|pwd|secret|api[_-]?key|access[_-]?token|auth[_-]?token)\w*["']?\s*[:=]\s*["'][^"'\s$<{]{6,}["']/i,        // password = "abc123"
+  /^\s*[\w.-]*(?:password|passwd|pwd|secret|api[_-]?key|token)[\w.-]*\s*[=:]\s*(?=[^\s(),;]*\d)[^\s$<{%#(),;"'][^\s(),;"']{5,}\s*$/im, // db.password=abc123 (.properties / .yml)
+  /jdbc:[^\s"']*(?:password=[^&;\s"']+|\/\/[^\s\/:@"']+:[^\s\/@"']+@|thin:[^\s\/@"']+\/[^\s@"']+@)/i,               // credentials inside JDBC URLs
+  /Bearer\s+[A-Za-z0-9._~+\/-]{20,}/,
+  /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/                                                         // JWT
+];
+const hasSecret = t => SECRETS.some(r => r.test(t));
+const MAX_DEFAULT = 2e6, UNKNOWN_MAX = 1e5;
 
-const S = { root:null, rawFiles:null, name:'Project', files:[], ignored:[], tree:null, busy:false, query:'', task:null, scanErrors:[], blob:null, preview:'', openPaths:new Set() };
+const S = { root:null, rawFiles:null, name:'Project', files:[], ignored:[], tree:null, busy:false, query:'', task:null, scanErrors:[],unign:new Set(), rein:[], reinScan:[], blob:null, preview:'', openPaths:new Set(), outDir:null, outRel:null, outFile:'', fmt:'txt', mode:'files', key:'', big:new Set(), bigParents:new Set() };
+S.fmt = FORMATS.includes(lsGet('fmt','txt')) ? lsGet('fmt','txt') : 'txt';
+S.mode = lsGet('mode','files') === 'tree' ? 'tree' : 'files';
 
 /* ---------- helpers ---------- */
 const ext = n => { const a = n.toLowerCase().split('.'); return a.length > 1 ? a.pop() : ''; };
 const fmt = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(1) + ' MB';
-const tok = chars => { const t = Math.ceil(chars/4); return t < 1000 ? t + '' : (t/1000).toFixed(t < 1e5 ? 1 : 0) + 'k'; };
 const isText = n => TEXT.has(ext(n)) || TEXT_NAMES.has(n.toLowerCase());
 const isSensitive = n => SENSITIVE.some(r => r.test(n));
-const defaultOn = f => isText(f.name) && !BINARY.has(ext(f.name)) && f.size <= MAX_DEFAULT;
+// Known text types, plus small files of unknown type (binaries are caught by a NUL-byte check when generating).
+const defaultOn = f => !isBin(f.name) && f.size <= MAX_DEFAULT && (isText(f.name) || f.size <= UNKNOWN_MAX);
 const esc = c => c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
 function lsGet(k, d){ try { const v = localStorage.getItem(LS + k); return v == null ? d : JSON.parse(v); } catch { return d; } }
 function lsSet(k, v){ try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch {} }
-function toast(t){ const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function toast(t){ document.querySelector('.toast')?.remove(); const d = mk('div', 'toast', t); d.setAttribute('role', 'status'); document.body.appendChild(d); setTimeout(() => d.remove(), 1800); }
 
 /* ---------- .gitignore ---------- */
 function compileRule(line, base){
@@ -397,8 +474,12 @@ function gitIgnored(rules, path, isDir){
   return res;
 }
 function ignoreReason(path, name, isDir, rules){
-  if (isDir && ALWAYS_SKIP.has(name.toLowerCase())) return 'default';
-  if (gitIgnored(rules, path, isDir)) return '.gitignore';
+  if (isDir ? ALWAYS_SKIP.has(name.toLowerCase()) : SKIP_FILES.has(name.toLowerCase())) return 'default';
+  if (gitIgnored(rules, path, isDir)) {
+    const k = path + (isDir ? '/' : '');
+    if (!S.unign.has(k)) return '.gitignore';
+    S.reinScan.push(k); // the user chose to include it again
+  }
   if (!isDir && isSensitive(name)) return 'sensitive';
   return '';
 }
@@ -446,7 +527,7 @@ async function walk(dir, path, rules, out, ign, errors, job){
   if (gi) { try { rules = rules.concat(parseIgnore(await (await gi[1].getFile()).text(), path)); } catch { errors.push(path ? path + '/.gitignore' : '.gitignore'); } }
   for (const [name, h] of entries) {
     const wait = checkpoint(job); if (wait) await wait;
-    if (!path && isOutput(name)) continue;
+    if (h.kind === 'file' && isOutputFile(path, name)) continue;
     const p = path ? path + '/' + name : name, isDir = h.kind === 'directory';
     const why = ignoreReason(p, name, isDir, rules);
     if (why) { ign.push({ path:p + (isDir ? '/' : ''), why }); continue; }
@@ -495,15 +576,17 @@ async function scanList(list, out, ign, errors, job){
   }
 }
 async function load(job, label){
-  const out = [], ign = [], errors = [];
+  const out = [], ign = [], errors = []; S.reinScan = [];
   job.seen = 0; job.report = 0; job.label = label; taskStatus(label);
   await pause(); check(job);
+  S.outRel = null;
+  if (S.root && S.outDir) { try { const p = await S.root.resolve(S.outDir); if (p) S.outRel = p.join('/'); } catch {} }
   if (S.root) await walk(S.root, '', [], out, ign, errors, job); else await scanList(S.rawFiles, out, ign, errors, job);
   taskStatus('Preparing file tree…'); await pause(); check(job);
   const prev = new Map(S.files.map(x => [x.path, x.included]));
-  const saved = lsGet('sel.' + S.name.toLowerCase(), {}) || {};
+  const saved = keyed('sel', {}) || {};
   out.sort((a,b) => a.path.localeCompare(b.path));
-  const root = { kind:'dir', name:S.name, path:'', open:true, children:new Map(), total:0, on:0, bytes:0 };
+  const root = { kind:'dir', name:S.name, path:'', open:true, children:new Map(), total:0, on:0, bytes:0, all:0 };
   for (const r of out) {
     const wait = checkpoint(job); if (wait) await wait;
     r.bin = isBin(r.name); r.search = r.path.toLowerCase();
@@ -511,20 +594,173 @@ async function load(job, label){
     let n = root, p = ''; const parts = r.path.split('/');
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i]; p += (p ? '/' : '') + part;
-      if (!r.bin) n.total++;
+      if (!r.bin) { n.total++; n.all += r.size; }
       if (r.included) { n.on++; n.bytes += r.size; }
       if (i === parts.length - 1) {
-        const leaf = { kind:'file', name:part, path:r.path, rec:r, parent:n, total:r.bin ? 0 : 1, on:r.included ? 1 : 0, bytes:r.included ? r.size : 0 };
+        const leaf = { kind:'file', name:part, path:r.path, rec:r, parent:n, total:r.bin ? 0 : 1, all:r.bin ? 0 : r.size, on:r.included ? 1 : 0, bytes:r.included ? r.size : 0 };
         n.children.set(part, leaf); r.node = leaf;
       } else {
-        if (!n.children.has(part)) n.children.set(part, { kind:'dir', name:part, path:p, open:S.openPaths.has(p), parent:n, children:new Map(), total:0, on:0, bytes:0 });
+        if (!n.children.has(part)) n.children.set(part, { kind:'dir', name:part, path:p, open:S.openPaths.has(p), parent:n, children:new Map(), total:0, on:0, bytes:0, all:0 });
         n = n.children.get(part);
       }
     }
   }
   ign.sort((a,b) => a.path.localeCompare(b.path)); check(job);
-  S.files = out; S.ignored = ign; S.scanErrors = errors; S.tree = root;
-  resetSearchIndex(); render(); renderIgnored(); meta();
+S.files = out; S.ignored = ign; S.scanErrors = errors; S.tree = root; S.rein = [...new Set(S.reinScan)].sort();
+  findBig(); resetSearchIndex(); render(); meta();
+}
+/* ---------- size: token meter + "big" pills ---------- */
+const SWEET = 128000;                       // what most AI chats handle well; sits in the middle of the meter
+const tk = bytes => Math.ceil(bytes / 4);
+const kfmt = t => t < 1000 ? t + '' : t < 1e6 ? (t / 1000).toFixed(t < 1e5 ? 1 : 0) + 'k' : (t / 1e6).toFixed(1) + 'M';
+// Marks the biggest parts of the project (ticked or not) when the whole project is over the sweet spot.
+// A folder holding over half of everything is opened up, so pills land on parts you can actually drop.
+function findBig(){
+  S.big = new Set(); S.bigParents = new Set();
+  const total = S.tree.all, over = tk(total) - SWEET;
+  if (over <= 0) return;
+  let parts = [...S.tree.children.values()].filter(c => c.all);
+  for (let guard = 0; guard < 64; guard++) {
+    const big = parts.find(c => c.kind === 'dir' && c.all > total / 2);
+    if (!big) break;
+    parts = parts.filter(c => c !== big).concat([...big.children.values()].filter(c => c.all));
+  }
+  parts = parts.filter(c => c.all >= total * 0.02).sort((a, b) => b.all - a.all).slice(0, 8);
+  let need = 0, sum = 0;
+  for (const c of parts) { need++; sum += tk(c.all); if (sum >= over) break; }
+  for (const c of parts.slice(0, Math.max(need + 2, 3))) {
+    S.big.add(c);
+    for (let p = c.parent; p?.parent; p = p.parent) S.bigParents.add(p);
+  }
+}
+function badge(n, row){
+  if (!row) return;
+  const big = S.big.has(n), inside = !big && S.bigParents.has(n) && !n.open && !S.query;
+  let b = row.querySelector('.hv');
+  if (!big && !inside) { b?.remove(); return; }
+  if (!b) { b = mk('span', 'hv'); const sz = row.querySelector('.sz'); if (sz) row.insertBefore(b, sz); else row.append(b); }
+  b.textContent = big ? `~${kfmt(tk(n.all))} tokens` : 'big files inside';
+  b.title = big ? 'One of the biggest parts of this project. Untick it if the AI doesn’t need it.' : 'Open to see the big files.';
+}
+function guideNow(bytes){
+  const treeOnly = S.mode === 'tree';
+  // Tree only: rough size of the tree text itself.
+  const t = treeOnly ? tk(S.files.reduce((a, f) => a + f.path.length + 8, 0)) : tk(bytes);
+  const p = t <= SWEET ? 0.5 * t / SWEET : Math.min(1, 0.5 + 0.5 * Math.log(t / SWEET) / Math.log(16));
+  $('gTok').textContent = '~' + kfmt(t) + ' tokens';
+  const bar = $('meterBar'); bar.style.width = (p * 100).toFixed(1) + '%'; bar.classList.toggle('big', t > SWEET);
+  const v = $('gVerdict'); v.classList.toggle('big', t > SWEET);
+  v.textContent = !t ? 'Nothing selected yet.' : t <= SWEET ? 'Fits most AI chats.' : t <= SWEET * 8 ? 'Large. Needs a large-context AI model.' : 'Very large. Untick the big parts before sharing.';
+}
+// Pill under the tree: how much is left out. Opens the "Not in your output" popup.
+function excludedCount(){
+  const bin = S.files.length - (S.tree?.total || 0), off = S.mode === 'tree' ? 0 : (S.tree?.total || 0) - (S.tree?.on || 0);
+  return S.ignored.length + S.scanErrors.length + bin + off;
+}
+function updateReviewBtn(){
+  const b = $('review'), n = excludedCount();
+  b.hidden = !S.tree || !n;
+  const arr = mk('span', 'rv-arr', '›'); arr.setAttribute('aria-hidden', 'true');
+  b.replaceChildren(`${n.toLocaleString()} not included`, arr);
+  b.title = 'See everything left out of your output, and why';
+}
+// Unticked parts, folded up: a fully-unticked folder is one row.
+function unticked(){
+  const out = [];
+  (function walk(d){
+    for (const c of sorted(d)) {
+      if (!c.total) continue;
+      if (!c.on) out.push({ path:c.path + (c.kind === 'dir' ? '/' : ''), tag:c.kind === 'dir' ? `${c.total} ${c.total === 1 ? 'file' : 'files'}` : 'unticked', cls:'off' });
+      else if (c.kind === 'dir' && c.on < c.total) walk(c);
+    }
+  })(S.tree);
+  return out;
+}
+// Focus stays inside a dialog; Esc closes it; focus returns to where it was.
+function trap(o, onEsc){
+  const back = document.activeElement;
+  const key = e => {
+    if (e.key === 'Escape') { onEsc(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...o.querySelectorAll('button,input,select,textarea')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  document.addEventListener('keydown', key);
+  return refocus => { document.removeEventListener('keydown', key); if (refocus && back?.isConnected) back.focus({ preventScroll:true }); };
+}
+const SVG_SEARCH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+function openReview(){
+  if (S.busy || !S.tree || document.querySelector('.overlay')) return;
+  const by = why => S.ignored.filter(x => x.why === why);
+  const groups = [
+    { title:'Unticked by you', hint:'You unticked these in the tree.', items:S.mode === 'tree' ? [] : unticked() },
+    { title:'In .gitignore', hint:'The project’s .gitignore excludes these. Tick one to bring it back.', back:true,
+      items:[...S.rein.map(p => ({ path:p, tag:'.gitignore', on:true })), ...by('.gitignore').map(x => ({ path:x.path, tag:'.gitignore' }))].sort((a, b) => a.path.localeCompare(b.path)) },
+    { title:'Sensitive', hint:'Left out to protect secrets (.env, keys, certificates).', items:by('sensitive').map(x => ({ path:x.path, tag:'sensitive', cls:'sensitive' })) },
+    { title:'Skipped by default', hint:'Tool and system folders. Not scanned, so their files aren’t counted.', items:by('default').map(x => ({ path:x.path, tag:x.path.endsWith('/') ? 'not scanned' : 'system file' })) },
+    { title:'Binary (tree only)', hint:'Images, archives and other binaries. Listed in the tree, contents not included.', items:S.files.filter(f => f.bin).map(f => ({ path:f.path, tag:'binary', cls:'bin' })) },
+    { title:'Couldn’t be read', hint:'The browser couldn’t open these.', items:S.scanErrors.map(p => ({ path:p, tag:'could not read', cls:'sensitive' })) }
+  ].filter(g => g.items.length);
+  const o = mk('div', 'overlay'), m = mk('div', 'modal wide');
+  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'rvTitle');
+  const h = mk('h3', '', 'Not in your output'); h.id = 'rvTitle';
+  const intro = mk('p', 'rv-hint', 'Everything left out of the context file, and why.');
+  const sb = mk('label', 'ex-search'); sb.innerHTML = SVG_SEARCH;
+  const q = mk('input'); q.type = 'search'; q.placeholder = 'Find a file'; q.setAttribute('aria-label', 'Find an excluded file'); sb.append(q);
+  const body = mk('div', 'rv-body');
+  const pending = new Set(S.unign), openAll = new Set();
+  const doneBtn = mk('button', 'btn primary', 'Done'); doneBtn.type = 'button';
+  const cancelBtn = mk('button', 'btn', 'Cancel'); cancelBtn.type = 'button'; cancelBtn.hidden = true;
+  const changed = () => pending.size !== S.unign.size || [...pending].some(k => !S.unign.has(k));
+  const onPick = () => { const c = changed(); doneBtn.textContent = c ? 'Apply & rescan' : 'Done'; cancelBtn.hidden = !c; };
+  const LIMIT = 40;
+  function draw(){
+    const f = q.value.trim().toLowerCase(); body.replaceChildren(); let shown = 0;
+    for (const g of groups) {
+      const items = f ? g.items.filter(x => x.path.toLowerCase().includes(f)) : g.items;
+      if (!items.length) continue; shown++;
+      const sec = mk('section', 'rv-sec'), t = mk('h4', '', g.title);
+      t.append(mk('small', '', String(items.length))); sec.append(t, mk('p', 'rv-hint', g.hint));
+      const list = mk('div', 'rv-list'), all = f || openAll.has(g);
+      for (const x of all ? items : items.slice(0, LIMIT)) {
+        const r = mk(g.back ? 'label' : 'div', 'ign');
+        if (g.back) {
+          const cb = mk('input'); cb.type = 'checkbox'; cb.checked = pending.has(x.path); cb.setAttribute('aria-label', 'Include ' + x.path);
+          r.classList.toggle('on', cb.checked);
+          cb.addEventListener('change', () => { if (cb.checked) pending.add(x.path); else pending.delete(x.path); r.classList.toggle('on', cb.checked); onPick(); });
+          r.append(cb);
+        }
+        const p = mk('span', 'p', x.path); p.title = x.path;
+        r.append(p, mk('span', 'why' + (x.cls ? ' ' + x.cls : ''), x.tag)); list.append(r);
+      }
+      if (!all && items.length > LIMIT) {
+        const b = mk('button', 'btn sm more-row', `Show all ${items.length}`); b.type = 'button';
+        b.addEventListener('click', () => { openAll.add(g); draw(); }); list.append(b);
+      }
+      sec.append(list); body.append(sec);
+    }
+    if (!shown) empty(body, f ? 'No excluded file matches “' + q.value.trim() + '”.' : 'Nothing is left out.');
+  }
+  let qt2; q.addEventListener('input', () => { clearTimeout(qt2); qt2 = setTimeout(draw, 120); });
+  draw();
+  const foot = mk('div', 'acts'); foot.append(cancelBtn, doneBtn);
+  m.append(h, intro, sb, body, foot); o.append(m); document.body.append(o);
+  // Only "Apply & rescan" applies .gitignore changes. Esc, Cancel and clicking outside discard them.
+  let release;
+  const close = apply => {
+    o.remove();
+    const rescanNow = apply && changed();
+    release(!rescanNow);
+    if (rescanNow) { S.unign = new Set(pending); lsSet('unign.' + S.key, [...pending]); rescan('Rescanning…', 'Files updated'); }
+  };
+  release = trap(o, () => close(false));
+  doneBtn.addEventListener('click', () => close(true));
+  cancelBtn.addEventListener('click', () => close(false));
+  o.addEventListener('click', e => { if (e.target === o) close(false); });
+  q.focus();
 }
 let persistTimer;
 function flushSelection(){
@@ -532,7 +768,7 @@ function flushSelection(){
   clearTimeout(persistTimer); persistTimer = null;
   const values = Object.create(null);
   for (const f of S.files) if (!f.bin && f.included !== defaultOn(f)) values[f.path] = f.included;
-  lsSet('sel.' + S.name.toLowerCase(), values);
+  lsSet('sel.' + S.key, values);
 }
 function persist(){ clearTimeout(persistTimer); persistTimer = setTimeout(flushSelection, 300); }
 window.addEventListener('pagehide', flushSelection);
@@ -584,12 +820,12 @@ function render(focusNode){
   const host = $('tree'), scroll = host.scrollTop;
   host.replaceChildren(); boxes = new Map(); moreTree = null; pendingRow = null; treeCursor = null;
   if (!S.tree) return;
-  if (!S.files.length) { empty(host, 'No files to show. Check the Ignored files list below.'); return; }
+  if (!S.files.length) { empty(host, 'No files to show. Open “not included” below to see why.'); return; }
   const filter = S.query ? searchBranches(S.query) : null;
   if (filter && !filter.has(S.tree)) { empty(host, 'No files match “' + S.query + '”.'); return; }
   treeCursor = visible(S.tree, 0, filter); appendRows();
   host.scrollTop = focusNode ? scroll : 0;
-  boxes.get(focusNode)?.closest('.row').querySelector('button.caret')?.focus({ preventScroll:true });
+  boxes.get(focusNode)?.focus({ preventScroll:true });
 }
 function appendRows(){
   const host = $('tree'), frag = document.createDocumentFragment();
@@ -642,145 +878,200 @@ function nodeView(n, depth, q){
   const nm = nameNode(n.name, dir ? '' : q); nm.className = 'nm' + (toggleable ? ' dirname' : ''); nm.title = n.path || n.name;
   row.append(caret, cb, ico, nm);
   if (!dir) { const z = document.createElement('span'); z.className = 'sz'; z.textContent = n.rec.bin ? 'tree only' : fmt(n.rec.size); if (n.rec.bin) z.classList.add('tag'); row.append(z); }
+  badge(n, row);
   cb.addEventListener('change', () => toggleSelection(n, cb.checked));
   if (toggleable) {
-    caret.type = 'button'; caret.setAttribute('aria-label', (n.open ? 'Collapse ' : 'Expand ') + n.name); caret.setAttribute('aria-expanded', String(n.open));
+    caret.type = 'button'; caret.tabIndex = -1; caret.setAttribute('aria-label', (n.open ? 'Collapse ' : 'Expand ') + n.name); caret.setAttribute('aria-expanded', String(n.open));
     const toggle = () => {
       n.open = !n.open;
       if (n.open) S.openPaths.add(n.path); else S.openPaths.delete(n.path);
       render(n);
       // Expansion near the end of a long, already-paged list should stay visible.
       while (!boxes.has(n) && treeCursor) appendRows();
-      const b = boxes.get(n)?.closest('.row').querySelector('button.caret');
+      const b = boxes.get(n);
       if (b) { b.focus({ preventScroll:true }); if (n.open && treeCursor && b.closest('.row') === moreTree?.previousElementSibling) appendRows(); b.scrollIntoView({ block:'nearest' }); }
     };
     caret.addEventListener('click', toggle); nm.addEventListener('click', toggle);
+    // Keyboard: ArrowRight opens a folder, ArrowLeft closes it.
+    cb.addEventListener('keydown', e => { if ((e.key === 'ArrowRight' && !n.open) || (e.key === 'ArrowLeft' && n.open)) { e.preventDefault(); toggle(); } });
   }
   return row;
 }
 function meta(){
-  const count = S.tree?.on || 0, bytes = S.tree?.bytes || 0;
-  const pick = S.tree?.total || 0, bin = S.files.length - pick;
-  const c = `${count} ${count === 1 ? 'file' : 'files'}`, z = `${fmt(bytes)} · ~${tok(bytes)} tokens`;
-  $('incl').textContent = `${count} of ${pick} files included` + (bin ? ` · ${bin} binary files shown in tree only` : '') + (S.scanErrors.length ? ` · ${S.scanErrors.length} scan issues (see list below the tree)` : '');
+  const treeOnly = S.mode === 'tree';
+  const count = S.tree?.on || 0, bytes = S.tree?.bytes || 0, pick = S.tree?.total || 0, bin = S.files.length - pick;
+  const c = treeOnly ? `Tree only · ${S.files.length} files` : `${count} ${count === 1 ? 'file' : 'files'}`;
+  const z = treeOnly ? 'Folder tree, no file contents' : `${fmt(bytes)} · ~${kfmt(tk(bytes))} tokens`;
+  $('incl').textContent = treeOnly ? `All ${S.files.length} files are listed in the tree. No contents.`
+    : `${count} of ${pick} files included` + (bin ? ` · ${bin} binary (tree only)` : '') + (S.scanErrors.length ? ` · ${S.scanErrors.length} couldn’t be read` : '');
   $('sumCount').textContent = c; $('sumSize').textContent = z;
-  $('mbCount').textContent = c + ' selected'; $('mbSize').textContent = z;
-  $('generate').disabled = $('mbGo').disabled = !count || S.busy;
+  $('mbCount').textContent = treeOnly ? c : c + ' selected'; $('mbSize').textContent = z;
+  $('generate').disabled = $('mbGo').disabled = S.busy || (treeOnly ? !S.files.length : !count);
   const all = $('selAll'); all.checked = count > 0 && count === pick; all.indeterminate = count > 0 && count < pick;
-  all.disabled = S.busy || !pick;
-  for (const id of ['change','mOpen','mRefresh','saveIn']) $(id).disabled = S.busy;
-  $('q').disabled = !$('project').textContent || !S.tree || S.busy;
+  all.disabled = S.busy || !pick || treeOnly;
+  for (const id of ['change','mOpen','mRefresh','fmt','treeOnly','review']) $(id).disabled = S.busy;
+  $('box').classList.toggle('treeonly', treeOnly);
+  updateReviewBtn(); guideNow(bytes);
+  $('q').disabled = !S.tree || S.busy;
   $('collapse').disabled = !S.tree || !!S.query || S.busy;
-  for (const [n,cb] of boxes) syncBox(n,cb);
+  for (const [n, cb] of boxes) { syncBox(n, cb); badge(n, cb.closest('.row')); }
 }
-let ignoredRendered = 0;
-function renderIgnored(){
-  $('ignTitle').textContent = `Ignored files (${S.ignored.length})` + (S.scanErrors.length ? ` · Scan issues (${S.scanErrors.length})` : '');
-  $('ignList').replaceChildren(); ignoredRendered = 0;
-  if ($('ignBox').open) appendIgnored();
-}
-function appendIgnored(){
-  const host = $('ignList'), total = S.scanErrors.length + S.ignored.length;
-  if (!total) { empty(host, 'Nothing ignored.'); return; }
-  host.querySelector('button')?.remove();
-  const frag = document.createDocumentFragment();
-  for (const end = Math.min(ignoredRendered + 100,total); ignoredRendered < end; ignoredRendered++) {
-    const x = ignoredRendered < S.scanErrors.length ? { path:S.scanErrors[ignoredRendered], why:'could not read' } : S.ignored[ignoredRendered-S.scanErrors.length];
-    const r = document.createElement('div'); r.className = 'ign';
-    const p = document.createElement('span'); p.className = 'p'; p.textContent = x.path; p.title = x.path;
-    const w = document.createElement('span'); w.className = 'why' + (x.why === 'sensitive' || x.why === 'could not read' ? ' sensitive' : ''); w.textContent = x.why;
-    r.append(p,w); frag.append(r);
-  }
-  if (ignoredRendered < total) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm tree-more'; b.textContent = 'Show more'; b.addEventListener('click', appendIgnored); frag.append(b);
-  }
-  host.append(frag);
-}
-$('ignBox').addEventListener('toggle', () => { if ($('ignBox').open && !$('ignList').childElementCount) appendIgnored(); });
-
 /* ---------- output ---------- */
 function types(a){ const m = new Map(); a.forEach(f => { const e = (ext(f.name) || 'no ext').toUpperCase(); m.set(e, (m.get(e) || 0) + 1); }); return [...m].sort((x, y) => y[1] - x[1]).map(([e, n]) => `${n} ${e}`).join(', '); }
-async function treeText(job){
+async function treeText(job, all){
   const lines = [S.name + '/'];
   async function draw(n, pre){
     const c = sorted(n), items = [], other = [];
     for (const node of c) {
       const wait = checkpoint(job); if (wait) await wait;
-      if (node.kind === 'dir' || node.rec.included || node.rec.bin) items.push(node);
+      if (all || node.kind === 'dir' || node.rec.included || node.rec.bin) items.push(node);
       else other.push(node.rec);
     }
     if (other.length) items.push({ kind:'summary', name:'[' + types(other) + ']' });
     for (let i = 0; i < items.length; i++) {
       const wait = checkpoint(job); if (wait) await wait;
       const node = items[i], last = i === items.length - 1;
-      lines.push(pre + (last ? '└─ ' : '├─ ') + node.name + (node.kind === 'dir' ? '/' : node.rec?.bin ? '  (binary, not included)' : ''));
+      lines.push(pre + (last ? '└─ ' : '├─ ') + node.name + (node.kind === 'dir' ? '/' : !all && node.rec?.bin ? '  (binary, not included)' : ''));
       if (node.kind === 'dir') await draw(node, pre + (last ? '   ' : '│  '));
     }
   }
   await draw(S.tree, ''); return lines.join('\n');
 }
+// UTF-8 first; UTF-16 by BOM; otherwise Windows-1252 (common in older Java/JSP projects). BOM is stripped.
 async function exact(r){
-  const file = r.handle ? await r.handle.getFile() : r.file;
-  return new TextDecoder('utf-8', { fatal:true, ignoreBOM:true }).decode(await file.arrayBuffer());
+  const file = r.handle ? await r.handle.getFile() : r.file, buf = await file.arrayBuffer(), b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf);
+  try { return new TextDecoder('utf-8', { fatal:true }).decode(buf); }
+  catch { return new TextDecoder('windows-1252').decode(buf); }
 }
 const PREVIEW_MAX = 60_000;
+const xattr = v => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const xtext = v => v.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const fence = t => { let m = 2; for (const x of t.match(/`{3,}/g) || []) m = Math.max(m, x.length); return '`'.repeat(m + 1); };
+const MD_LANG = { js:'javascript', mjs:'javascript', cjs:'javascript', ts:'typescript', py:'python', rb:'ruby', rs:'rust', kt:'kotlin', kts:'kotlin', cs:'csharp', sh:'bash', ps1:'powershell', bat:'bat', cmd:'bat', yml:'yaml', md:'markdown', htm:'html', h:'c', hpp:'cpp', jsp:'jsp', gradle:'groovy' };
+const mdLang = n => { const e = ext(n); return MD_LANG[e] || e; };
 async function build(job){
-  const files = S.files.filter(x => x.included), skipped = [], secrets = [], parts = [];
+  const treeOnly = S.mode === 'tree', files = treeOnly ? [] : S.files.filter(x => x.included), skipped = [], secrets = [], parts = [];
   let chars = 0, preview = '';
-  const add = text => { parts.push(text); chars += text.length; if (preview.length < PREVIEW_MAX) preview += text.slice(0,PREVIEW_MAX-preview.length); };
-  add('PROJECT TREE\n\n' + await treeText(job));
+  const add = text => { parts.push(text); chars += text.length; if (preview.length < PREVIEW_MAX) preview += text.slice(0, PREVIEW_MAX - preview.length); };
+  const F = S.fmt, tree = await treeText(job, treeOnly);
+  if (F === 'md') add('# ' + S.name + '\n\n## Project tree\n\n```text\n' + tree + '\n```' + (treeOnly ? '' : '\n\n## Files'));
+  else if (F === 'xml') add('<project name="' + xattr(S.name) + '">\n<directory_structure>\n' + xtext(tree) + '\n</directory_structure>' + (treeOnly ? '' : '\n<files>'));
+  else add('PROJECT TREE\n\n' + tree);
   let report = -Infinity;
   for (let i = 0; i < files.length; i++) {
     const wait = checkpoint(job); if (wait) await wait;
     const r = files[i]; let text;
-    try { text = await exact(r); } catch { skipped.push(r.path); }
+    try { text = await exact(r); } catch { skipped.push(r.path + ' (unreadable)'); }
     check(job);
+    if (text !== undefined && text.includes('\0')) { skipped.push(r.path + ' (binary)'); text = undefined; }
     if (text !== undefined) {
-      if (SECRET_RX.test(text)) secrets.push(r.path);
-      add('\n\nFILE: ' + r.path + '\n\n'); add(text);
+      if (hasSecret(text)) secrets.push(r.path);
+      const nl = text.endsWith('\n') ? '' : '\n';
+      if (F === 'md') { const f = fence(text); add('\n\n### ' + r.path + '\n\n' + f + mdLang(r.name) + '\n'); add(text); add(nl + f); }
+      else if (F === 'xml') { add('\n<file path="' + xattr(r.path) + '">\n'); add(text); add(nl + '</file>'); }
+      else { add('\n\nFILE: ' + r.path + '\n\n'); add(text); }
     }
     if (performance.now() - report > 150 || i + 1 === files.length) {
       report = performance.now(); taskStatus(`Processed ${i + 1} of ${files.length} files`, i + 1, files.length);
     }
   }
-  if (skipped.length) { add('\n\nSKIPPED (unreadable or non-UTF-8)\n'); for (const path of skipped) add('\n' + S.name + '/' + path); }
+  if (F === 'md') { if (skipped.length) { add('\n\n## Skipped\n'); for (const p of skipped) add('\n- ' + p); } add('\n'); }
+  else if (F === 'xml') { if (!treeOnly) add('\n</files>'); if (skipped.length) { add('\n<skipped>'); for (const p of skipped) add('\n' + xtext(p)); add('\n</skipped>'); } add('\n</project>\n'); }
+  else { if (skipped.length) { add('\n\nSKIPPED\n'); for (const p of skipped) add('\n' + p); } add('\n'); }
   await pause(); check(job);
   const blob = new Blob(parts, { type:'text/plain' });
-  return { blob, chars, preview:chars > PREVIEW_MAX ? preview + '\n\n[Preview shortened. Copy or download for the full file.]' : preview, count:files.length-skipped.length, skipped, secrets };
+  return { blob, chars, preview:chars > PREVIEW_MAX ? preview + '\n\n[Preview shortened. Copy all or download for the full file.]' : preview, count:files.length - skipped.length, skipped, secrets };
 }
-
 /* ---------- save / download ---------- */
-const canWrite = () => !!(S.root && S.root.getFileHandle);
-async function ensureWrite(){
-  let p = 'prompt';
-  try { p = await S.root.queryPermission({ mode:'readwrite' }); } catch {}
-  if (p !== 'granted') try { p = await S.root.requestPermission({ mode:'readwrite' }); } catch {}
-  return p === 'granted';
+async function writeFile(blob, dir, name){ const h = await dir.getFileHandle(name, { create:true }), w = await h.createWritable(); try { await w.write(blob); await w.close(); } catch (e) { try { await w.abort(); } catch {} throw e; } }
+/* ---------- save folder: remembered across reloads (IndexedDB keeps the handle, not the permission) ---------- */
+const canPickDir = () => typeof window.showDirectoryPicker === 'function';
+function idb(mode, fn){
+  return new Promise(res => {
+    try {
+      const rq = indexedDB.open('contextly', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+      rq.onerror = () => res(null);
+      rq.onsuccess = () => {
+        const db = rq.result, tx = db.transaction('kv', mode), r = fn(tx.objectStore('kv'));
+        tx.oncomplete = () => { db.close(); res(r?.result ?? null); };
+        tx.onerror = tx.onabort = () => { db.close(); res(null); };
+      };
+    } catch { res(null); }
+  });
 }
-async function writeFile(blob){ const h = await S.root.getFileHandle(outName(), { create:true }), w = await h.createWritable(); try { await w.write(blob); await w.close(); } catch (e) { try { await w.abort(); } catch {} throw e; } }
+const rememberOutDir = h => idb('readwrite', st => h ? st.put(h, 'outDir') : st.delete('outDir'));
+const perm = async (dir, ask) => { try { return (await dir[ask ? 'requestPermission' : 'queryPermission']({ mode:'readwrite' })) === 'granted'; } catch { return false; } };
+let outReady = false;                      // permission granted in this page session
+function saveDirUI(){
+  const d = S.outDir;
+  $('saveDirTitle').textContent = d ? 'Save to ' + d.name : 'Save to folder';
+  $('saveDirHint').textContent = !d ? 'Pick a folder once. ContextLy remembers it.' : outReady ? 'Saves here on every Generate. Same name is replaced.' : 'Last used folder. Click to allow access and save.';
+  $('mSaveDirText').textContent = d ? 'Change save folder (' + d.name + ')' : 'Choose save folder';
+  $('mForget').hidden = !d;
+}
+async function pickOutDir(){
+  try {
+    const opts = { id:'contextly-out', mode:'readwrite' }; if (!S.outDir) opts.startIn = 'downloads'; else opts.startIn = S.outDir;
+    S.outDir = await showDirectoryPicker(opts); outReady = true; rememberOutDir(S.outDir); saveDirUI(); return true;
+  } catch (e) { if (e.name !== 'AbortError') toast('Could not use that folder. Try another one.'); return false; }
+}
+// ask=true only from a direct click (the browser needs a user gesture to show the permission prompt).
+async function writeOut(blob, name, ask){
+  const dir = S.outDir; if (!dir) return false;
+  if (!outReady) outReady = await perm(dir, false) || (ask && await perm(dir, true));
+  saveDirUI();
+  if (!outReady) { if (ask) toast('No access to ' + dir.name + '. Pick the folder again.'); return false; }
+  try { await writeFile(blob, dir, name); return true; }
+  catch (e) {
+    if (e.name === 'NotFoundError') { S.outDir = null; outReady = false; rememberOutDir(null); saveDirUI(); toast('Save folder is gone. Pick it again.'); }
+    else toast('Could not save. Is ' + name + ' open in another app?');
+    return false;
+  }
+}
+// Auto-saved: show a small green note and hide the other save options.
+function setSavedNote(path){
+  const n = $('savedNote');
+  n.textContent = path ? '✓ Saved to ' + path : ''; n.hidden = !path;
+  $('download').hidden = !!path;
+  $('saveDir').hidden = !!path || !canPickDir();
+}
+let savingDir = false;
+async function saveToDir(){
+  if (savingDir || S.busy || !S.blob) return;
+  savingDir = true; $('saveDir').disabled = true;
+  const blob = S.blob, name = S.outFile || outName();
+  try {
+    if (!S.outDir && !(await pickOutDir())) return;
+    const dir = S.outDir;
+    if (!(await writeOut(blob, name, true))) return;
+    if (S.blob === blob) { $('stateText').textContent = 'Saved to ' + dir.name + '/' + name; guide('folder'); }
+    toast('Saved to ' + dir.name + '/' + name);
+  } finally { savingDir = false; $('saveDir').disabled = false; }
+}
 function download(){
   if (!S.blob) return;
   const a = document.createElement('a'); a.href = URL.createObjectURL(S.blob);
-  a.download = outName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  a.download = S.outFile || outName(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
 /* ---------- modal ---------- */
 function modal(title, html, buttons){
   return new Promise(res => {
-    const o = document.createElement('div'); o.className = 'overlay';
-    const m = document.createElement('div'); m.className = 'modal'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    const o = mk('div', 'overlay'), m = mk('div', 'modal');
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
     m.innerHTML = `<h3>${title}</h3>${html}<div class="acts"></div>`;
     const acts = m.querySelector('.acts');
-    const close = v => { o.remove(); document.removeEventListener('keydown', key); res(v); };
-    const key = e => { if (e.key === 'Escape') close(null); };
-    buttons.forEach(b => { const x = document.createElement('button'); x.type = 'button'; x.className = 'btn' + (b.primary ? ' primary' : ''); x.textContent = b.label; x.addEventListener('click', () => close(b.value)); acts.appendChild(x); });
+    let release;
+    const close = v => { o.remove(); release(true); res(v); };
+    release = trap(o, () => close(null));
+    buttons.forEach(b => { const x = mk('button', 'btn' + (b.primary ? ' primary' : ''), b.label); x.type = 'button'; x.addEventListener('click', () => close(b.value)); acts.appendChild(x); });
     o.addEventListener('click', e => { if (e.target === o) close(null); });
-    document.addEventListener('keydown', key);
     o.appendChild(m); document.body.appendChild(o); acts.lastChild.focus();
   });
 }
-
-
 /* ---------- steps + guide ---------- */
 const STEPS = {
   open:   ['Open a project', 'Turn a project folder into one clean text file for AI.'],
@@ -789,9 +1080,9 @@ const STEPS = {
 };
 const GUIDE = {
   open:   ['How it works', 'Open a project folder to start.', 'ContextLy reads the folder on this device and builds one text file with the folder tree and the exact contents of the files you pick.'],
-  files:  ['What goes in the file', 'Review the selection, then generate.', 'Images and other binary files can’t be included, but they still appear in the folder tree. Ignored files (.gitignore, build folders, secrets like .env) are skipped entirely.'],
-  result: ['Share with your AI', 'Copy the text or download the file.', 'Paste it into any AI chat or attach the downloaded file. Change the selection with Edit files.'],
-  saved:  ['Saved in your project', 'The context file is in the project folder.', 'Attach it from there, or copy it here. Generating again updates the same file.']
+  files:  ['What goes in the file', 'Review the selection, then generate.', 'Untick what the AI doesn’t need. Amber pills mark the biggest parts. Tick Folder tree only to share just the structure.'],
+  result: ['Share with your AI', 'Download the file or save it to your folder.', 'Attach the file to any AI chat, or use Copy all in the preview and paste it. Change the selection with Edit files.'],
+  folder: ['Saved to your folder', 'The context file is in the folder you picked.', 'Every Generate saves there. A file with the same name is replaced. Change or stop it from the ⋯ menu.']
 };
 let step = 'open', gKey = '';
 function guide(k){
@@ -799,6 +1090,7 @@ function guide(k){
   if (k === gKey) return; gKey = k;
   const [t, l, d] = GUIDE[k];
   $('gTitle').textContent = t; $('gLead').textContent = l; $('gDetail').textContent = d;
+  $('gExtra').hidden = k !== 'files';
   const b = $('gBody'); b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap');
 }
 function show(s, g){
@@ -817,38 +1109,30 @@ function setStatus(t){ $('working').textContent = t; }
 
 /* ---------- generate ---------- */
 async function generate(){
-  if (S.busy || !S.tree?.on) return;
+  if (S.busy || !S.tree || (S.mode === 'tree' ? !S.files.length : !S.tree.on)) return;
   const job = startTask('Preparing context…');
   try {
-    let save = $('saveIn').checked && canWrite();
-    if (save && !lsGet('saveIntro', false)) {
-      const ok = await modal('Save in project folder',
-        `<p>ContextLy will write <b>${escHTML(outName())}</b> into <b>${escHTML(S.name)}</b>. If a file with this name already exists, it will be replaced.</p><p>Your browser may ask for permission to write to the folder.</p>`,
-        [{ label:'Cancel', value:false }, { label:'Allow & continue', value:true, primary:true }]);
-      if (!ok) return;
-      lsSet('saveIntro', true);
-    }
-    if (save && !(await ensureWrite())) { save = false; toast('No write permission. Use Download instead.'); }
     check(job);
-    const total = S.tree.on;
-    taskStatus(`Processed 0 of ${total} files`, 0, total);
+    const total = S.mode === 'tree' ? 0 : S.tree.on;
+    if (total) taskStatus(`Processed 0 of ${total} files`, 0, total); else taskStatus('Building folder tree…');
     await pause(); check(job);
     const r = await build(job);
-    S.blob = r.blob; S.preview = r.preview; $('output').value = '';
+    S.blob = r.blob; S.preview = r.preview; S.outFile = outName(); $('output').value = '';
     $('output').closest('details').open = false;
     const w = $('warn');
     w.textContent = r.secrets.length ? '⚠ Possible secrets in: ' + r.secrets.join(', ') + '. Check before sharing.' : '';
     w.classList.toggle('hidden', !r.secrets.length);
-    $('resSum').textContent = `${r.count} ${r.count === 1 ? 'file' : 'files'} · ${fmt(r.blob.size)} · ~${tok(r.chars)} tokens` + (r.skipped.length ? ` · ${r.skipped.length} skipped (see end of file)` : '');
-    $('downloadHint').textContent = 'Save ' + outName() + ' and attach it to your chat.';
-    let saved = false;
-    if (save) {
-      check(job); job.locked = true; $('cancel').disabled = true; taskStatus('Saving to project folder…');
-      try { await writeFile(r.blob); saved = true; }
-      catch { toast('Could not save to the folder. Use Download instead.'); }
+    $('resSum').textContent = (S.mode === 'tree' ? `Tree only · ${S.files.length} files listed` : `${r.count} ${r.count === 1 ? 'file' : 'files'}`) + ` · ${fmt(r.blob.size)} · ~${kfmt(tk(r.chars))} tokens · ${S.fmt.toUpperCase()}` + (r.skipped.length ? ` · ${r.skipped.length} skipped (listed at the end)` : '');
+    $('downloadHint').textContent = 'Save ' + outName() + ' and attach it to your chat.'; saveDirUI();
+    let savedDir = false;
+    const dirName = S.outDir?.name;
+    if (S.outDir) {
+      job.locked = true; $('cancel').disabled = true; taskStatus('Saving to ' + dirName + '…');
+      savedDir = await writeOut(r.blob, S.outFile, false);
     }
-    $('stateText').textContent = saved ? 'Saved to ' + S.name + '/' + outName() : 'Context ready';
-    show('result', saved ? 'saved' : 'result');
+    $('stateText').textContent = savedDir ? 'Saved to ' + dirName + '/' + S.outFile : S.mode === 'tree' ? 'Tree ready' : 'Context ready';
+    setSavedNote(savedDir ? dirName + '/' + S.outFile : '');
+    show('result', savedDir ? 'folder' : 'result');
     $('state').focus({ preventScroll:true });
   } catch (e) { setStatus(e === CANCELLED ? 'Generation cancelled.' : 'Could not generate context: ' + (e.message || 'Unexpected error')); }
   finally { finishTask(); }
@@ -859,21 +1143,33 @@ async function openWith(root, list){
   if (S.busy) return;
   flushSelection(); clearTimeout(qt);
   S.root = root || null; S.rawFiles = list || null; S.files = []; S.ignored = []; S.scanErrors = []; S.tree = null;
-  S.blob = null; S.preview = ''; S.query = ''; S.openPaths.clear(); resetSearchIndex();
+  S.blob = null; S.preview = ''; S.query = ''; S.openPaths.clear(); resetSearchIndex(); S.rein = []; S.big = new Set(); S.bigParents = new Set();
   S.name = root ? root.name : ((list[0].webkitRelativePath || '').split('/')[0] || 'Project');
-  $('project').textContent = S.name; $('q').value = ''; $('output').value = ''; $('ignBox').open = false;
-  render(); renderIgnored(); $('ignBox').hidden = true;
-  const cw = canWrite();
-  $('saveWrap').classList.toggle('hidden', !cw);
-  $('saveIn').checked = cw && lsGet('saveOn', false);
+  $('project').textContent = S.name; $('q').value = ''; $('output').value = '';
+  render();
   gKey = ''; show('files');
   const job = startTask('Scanning project…');
-  try { await load(job, 'Scanning project…'); }
+  try {
+    S.key = await projectKey(root, list); check(job);
+    S.unign = new Set(keyed('unign', []) || []);
+    await load(job, 'Scanning project…');
+  }
   catch (e) {
     empty($('tree'), e === CANCELLED ? 'Scan cancelled. Choose a folder to try again.' : 'Could not read this folder. Try choosing it again.');
     if (e !== CANCELLED) setStatus(e.message || 'Folder unavailable.');
-  } finally { $('ignBox').hidden = !S.tree; finishTask(); }
+  } finally { finishTask(); }
 }
+// Selections are remembered per project: folder name + its top-level folder names,
+// so two different projects that share a name (e.g. "WebContent") don't share settings.
+async function projectKey(root, list){
+  const dirs = new Set();
+  if (root) { try { for await (const [n, h] of root.entries()) if (h.kind === 'directory') dirs.add(n); } catch {} }
+  else for (const f of list) { const p = (f.webkitRelativePath || '').split('/'); if (p.length > 2) dirs.add(p[1]); }
+  let h = 5381; for (const ch of [...dirs].sort().join('/')) h = (Math.imul(h, 33) ^ ch.charCodeAt(0)) >>> 0;
+  return S.name.toLowerCase() + '#' + h.toString(36);
+}
+// Reads the per-project value; falls back to the old name-only key once, for existing users.
+const keyed = (k, d) => lsGet(k + '.' + S.key, null) ?? lsGet(k + '.' + S.name.toLowerCase(), d);
 
 async function pick(){
   if (S.busy) return;
@@ -907,55 +1203,80 @@ $('cancel').addEventListener('click', () => {
 $('generate').addEventListener('click', generate);
 $('mbGo').addEventListener('click', generate);
 $('edit').addEventListener('click', () => show('files'));
-$('saveIn').addEventListener('change', e => lsSet('saveOn', e.target.checked));
+
 $('output').closest('details').addEventListener('toggle', () => {
   if ($('output').closest('details').open) $('output').value = S.preview;
 });
-$('copy').addEventListener('click', async () => {
-  const blob = S.blob;
-  if (!blob) return;
+// Copy all: copies the full output, not just the (shortened) preview.
+$('copyAll').addEventListener('click', async e => {
+  e.preventDefault(); e.stopPropagation();          // it sits in the <summary>; don't toggle the preview
+  const blob = S.blob; if (!blob) return;
   try {
-    if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
-      await navigator.clipboard.write([new ClipboardItem({ 'text/plain':blob })]);
-    } else await navigator.clipboard.writeText(await blob.text());
+    if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') await navigator.clipboard.write([new ClipboardItem({ 'text/plain':blob })]);
+    else await navigator.clipboard.writeText(await blob.text());
     toast('Copied. Paste it into your AI chat.'); return;
   } catch {}
-  const t = document.createElement('textarea');
+  const t = mk('textarea');
   try {
     t.value = await blob.text(); t.readOnly = true; t.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none';
-    document.body.append(t); t.focus({ preventScroll:true }); t.select(); t.setSelectionRange(0,t.value.length);
+    document.body.append(t); t.select(); t.setSelectionRange(0, t.value.length);
     toast(document.execCommand('copy') ? 'Copied' : 'Copy unavailable. Use Download instead.');
   } catch { toast('Copy unavailable. Use Download instead.'); }
-  finally { t.remove(); if (step === 'result') $('copy').focus({ preventScroll:true }); }
+  finally { t.remove(); $('copyAll').focus({ preventScroll:true }); }
 });
-$('download').addEventListener('click', () => { download(); toast('Downloading ' + outName()); });
+$('download').addEventListener('click', () => { download(); toast('Downloading ' + (S.outFile || outName())); });
+$('saveDir').addEventListener('click', saveToDir);
+$('fmt').value = S.fmt;
+$('fmt').addEventListener('change', e => { S.fmt = FORMATS.includes(e.target.value) ? e.target.value : 'txt'; lsSet('fmt', S.fmt); });
+$('review').addEventListener('click', openReview);
+$('treeOnly').checked = S.mode === 'tree';
+$('treeOnly').addEventListener('change', e => { S.mode = e.target.checked ? 'tree' : 'files'; lsSet('mode', S.mode); meta(); });
+$('mSaveDir').addEventListener('click', async () => { closeMenu(); if (await pickOutDir()) toast('Save folder: ' + S.outDir.name); });
+$('mForget').addEventListener('click', () => { closeMenu(); S.outDir = null; outReady = false; rememberOutDir(null); saveDirUI(); toast('Saving to folder turned off'); });
+if (canPickDir()) {
+  $('saveDir').hidden = false; $('mSaveDir').hidden = false; saveDirUI();
+  idb('readonly', st => st.get('outDir')).then(async h => { if (h && !S.outDir) { S.outDir = h; outReady = await perm(h, false); saveDirUI(); } });
+}
 
 const menu = $('menu');
 function closeMenu(){ menu.classList.add('hidden'); $('menuBtn').setAttribute('aria-expanded', 'false'); }
 $('menuBtn').addEventListener('click', e => { e.stopPropagation(); const h = menu.classList.toggle('hidden'); $('menuBtn').setAttribute('aria-expanded', String(!h)); });
 document.addEventListener('click', e => { if (!menu.contains(e.target)) closeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+async function rescan(label, done){
+  if (S.busy || (!S.root && !S.rawFiles)) return;
+  show('files');
+  const job = startTask(label);
+  try { await load(job, label); toast(done); }
+  catch (e) { setStatus(e === CANCELLED ? 'Scan cancelled.' : 'Could not read the folder again.'); }
+  finally { finishTask(); }
+}
 $('mRefresh').addEventListener('click', async () => {
   closeMenu();
   if (S.busy) return;
   if (!S.root) { toast('Re-open the folder to refresh'); return; }
-  show('files');
-  const job = startTask('Refreshing project…');
-  try { await load(job, 'Refreshing project…'); $('ignBox').hidden = false; toast('Files refreshed'); }
-  catch (e) { setStatus(e === CANCELLED ? 'Refresh cancelled.' : 'Could not refresh the folder.'); }
-  finally { finishTask(); }
+  rescan('Refreshing project…', 'Files refreshed');
 });
-$('mOpen').addEventListener('click', () => { closeMenu(); if (S.busy) return; flushSelection(); S.root = null; S.rawFiles = null; S.blob = null; S.preview = ''; S.files = []; S.tree = null; S.ignored = []; S.scanErrors = []; S.openPaths.clear(); clearTimeout(qt); resetSearchIndex(); render(); renderIgnored(); $('output').value = ''; gKey = ''; show('open'); });
+$('mOpen').addEventListener('click', () => { closeMenu(); if (S.busy) return; flushSelection(); S.root = null; S.rawFiles = null; S.blob = null; S.preview = ''; S.files = []; S.tree = null; S.ignored = []; S.scanErrors = []; S.openPaths.clear(); clearTimeout(qt); resetSearchIndex(); S.rein = []; S.big = new Set(); S.bigParents = new Set(); render(); meta(); $('output').value = ''; gKey = ''; show('open'); });
 
 $('mAbout').addEventListener('click', () => { closeMenu(); modal('About ContextLy',
-  `<p>Turns a project folder into one text file named after the folder, with the folder tree and the exact contents of the files you pick, ready to paste into any AI.</p>
-   <p>Files in <b>.gitignore</b>, common build/tool folders, and sensitive files like <b>.env</b> or private keys are skipped automatically. See them under Ignored files.</p>
-   <p>Everything runs in your browser. Nothing is uploaded. Your file selections are remembered on this device.</p><p style="color:var(--faint)">ContextLy by Ashu · Runs in your browser. No account, no uploads.</p>`,
+  `<div class="about">
+   <p class="lead">Turns a project folder into <b>one clean file for AI</b>: the folder tree plus the exact contents of the files you pick.</p>
+   <h4>How it works</h4>
+   <ol><li><b>Open</b> a project folder.</li><li><b>Pick</b> files. The token meter shows if it fits most AI chats.</li><li><b>Generate</b>, then download it, save it to your folder, or copy it from the preview.</li></ol>
+   <h4>Left out automatically</h4>
+   <ul><li>Anything in <b>.gitignore</b>, tool folders like <b>node_modules</b> and <b>.git</b>.</li><li>Secrets like <b>.env</b> and private keys.</li><li>Binary files: listed in the tree, contents not included.</li></ul>
+   <p>See every excluded file under the tree with <b>not included</b>.</p>
+   <h4>Private by design</h4>
+   <ul><li>Runs entirely in your browser. Nothing is uploaded. No account.</li><li>Your picks and save folder are remembered on this device only.</li></ul>
+   <p class="foot">ContextLy by Ashu · Works best in Chrome or Edge.</p></div>`,
   [{ label:'Close', value:null, primary:true }]); });
 
 /* ---------- drag & drop ---------- */
 const drop = $('drop'); let depth = 0;
 const isFileDrag = e => [...(e.dataTransfer?.types || [])].includes('Files');
+const canDropDir = typeof DataTransferItem !== 'undefined' && 'getAsFileSystemHandle' in DataTransferItem.prototype;
+if (!canDropDir) { drop.querySelector('strong').textContent = 'Choose a project folder'; drop.querySelector('p').textContent = 'Pick the folder from your device.'; }
 window.addEventListener('dragenter', e => { if (!isFileDrag(e)) return; e.preventDefault(); depth++; drop.classList.add('drag'); });
 window.addEventListener('dragover', e => { if (!isFileDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
 window.addEventListener('dragleave', e => { if (!isFileDrag(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.classList.remove('drag'); });
@@ -968,7 +1289,7 @@ window.addEventListener('drop', async e => {
     const h = await items[0].getAsFileSystemHandle();
     if (!h || h.kind !== 'directory') throw 0;
     await openWith(h);
-  } catch { modal('Drop a folder', '<p>Drop one whole folder, or use <b>Choose folder</b>.</p>', [{ label:'OK', value:null, primary:true }]); }
+  } catch { modal('Drop a folder', canDropDir ? '<p>Drop one whole folder, or use <b>Choose folder</b>.</p>' : '<p>This browser can’t open dropped folders. Use <b>Choose folder</b> instead.</p>', [{ label:'OK', value:null, primary:true }]); }
 });
 
 show('open');
