@@ -96,4 +96,4 @@ Everything runs locally in the browser. Files are read with browser file APIs an
 
 ## Author
 
-Built by **Ashish Rai**.
+Built by **Ashu**.
