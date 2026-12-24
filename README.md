@@ -1,52 +1,99 @@
 <p align="center">
-  <img src="icon.png" width="96" alt="ContextLy icon">
+  <img src="icon.png" alt="ContextLy logo" width="96" height="96">
 </p>
 
 <h1 align="center">ContextLy</h1>
 
 <p align="center">
-  Turn a project folder into one clean text file for AI.<br>
-  <sub>by Ashu · part of the Ly tools</sub>
+  <b>Turn a project folder into one AI-ready context file, right in your browser.</b><br>
+  No install. No server. Your code never leaves your machine.
 </p>
 
 <p align="center">
-  <a href="https://paracry.github.io/ContextLy/"><b>Open ContextLy →</b></a>
+  <a href="https://paracry.github.io/ContextLy/"><b>Open the live tool →</b></a>
 </p>
+
+<!-- Add a screenshot: save it as screenshot.png in the repo root, then remove this line's comment markers.
+<p align="center"><img src="screenshot.png" alt="ContextLy showing a project tree and token meter" width="800"></p>
+-->
+
+> Not related to other projects named "Contextly". This one is a client-side web tool for packing local code projects for AI assistants.
 
 ---
 
 ## What it does
 
-ContextLy reads a project folder on your device and builds **`AI_Context.txt`**: the folder tree followed by the exact contents of the files you pick. Paste it into any AI chat or attach the file, and the AI sees your project the way it really is.
+ContextLy scans a local code project, lets you choose which files to include, and produces **one clean file** with the folder tree and the contents of the selected files. Paste or upload that file into an AI assistant (ChatGPT, Copilot, Claude and others) so it sees your whole project at once, instead of one copied file at a time.
 
-## How to use
+## Why
 
-1. **Open a project.** Drop a folder on the page or press **Choose folder**.
-2. **Pick files.** Tick what the AI needs. Search, collapse folders, and check the **Ignored files** list.
-3. **Generate.** Then **Copy text** or **Download file**.
-
-Tick **Save in project folder** before generating to write `AI_Context.txt` straight into the project instead (Chrome and Edge on desktop). Your browser asks for permission the first time.
+Sharing a codebase with an AI is tedious: you copy file by file, lose the folder structure, accidentally paste secrets or binaries, and run over the model's context limit. ContextLy does the packing for you, with sensible defaults and a clear view of what goes in and what stays out.
 
 ## Features
 
-- **Respects `.gitignore`**, including nested files and `!` exceptions.
-- **Skips noise automatically:** `node_modules`, `.git`, build and tool folders.
-- **Keeps secrets out:** `.env`, private keys and similar files are skipped, and a warning appears if a selected file looks like it contains an API key.
-- **Images and binary files** stay visible in the tree but are never included as content.
-- **Size and token estimate** before you generate.
-- **Remembers your selection** per project on this device.
-- **Works on phones** with a regular folder upload.
+- **Pick a folder, get one file.** The output has a project tree plus the contents of every selected file.
+- **Three output formats:** XML, Markdown and plain text.
+- **Folder tree only mode:** a checkbox to share just the project structure, with no file contents.
+- **Selectable file tree:** checkboxes, search, expand/collapse, and per-folder selection counts.
+- **Smart exclusions by default:**
+  - respects `.gitignore`
+  - skips tool folders such as `node_modules` and `.git`
+  - leaves out sensitive files such as `.env`, private keys and keystores
+  - lists binary files (images, archives, executables, media, fonts and more) in the tree only, without their contents
+- **"Not in your output" review:** a popup that groups every excluded file by reason. It has search, and you can bring back `.gitignore`d files with **Apply & rescan**.
+- **Secret warning:** flags included files whose contents look like credentials or tokens.
+- **Token estimate and size meter:** shows the approximate token count with a 128k marker and plain wording such as *Fits most AI chats*, *Large* or *Very large*.
+- **Big-part hints:** highlights the folders and files that take up most of the project's size, so you know what to untick first.
+- **Preview with Copy all:** check the result and copy the full output in one click.
+- **Download or Save to folder:** the chosen save folder is remembered across sessions (permission is asked again when needed). The project folder itself is never stored.
+- **Remembers your selections** for each project.
+
+## How to use it
+
+1. Open the [live tool](https://paracry.github.io/ContextLy/) in Chrome or Edge.
+2. Pick your project folder.
+3. Review the tree: untick what you don't need and check **Not in your output**.
+4. Choose a format and, if you like, **Folder tree only**.
+5. Click **Generate**, then **Copy all**, **Download** or **Save to folder**.
+
+### Example output (XML)
+
+```xml
+<project name="my-app">
+<directory_structure>
+my-app/
+├─ src/
+│  ├─ main.js
+│  └─ utils.js
+└─ package.json
+</directory_structure>
+<files>
+<file path="src/main.js">
+...
+</file>
+</files>
+</project>
+```
 
 ## Privacy
 
-Everything runs in your browser. No account, no server, no uploads. Selections are stored only in your browser's local storage.
+Everything runs locally in the browser. Files are read with browser file APIs and never uploaded anywhere. No analytics, no accounts, no network requests.
 
 ## Browser support
 
-| Feature | Chrome / Edge (desktop) | Firefox / Safari / phones |
-|---|---|---|
-| Open folder, pick files, copy, download | ✅ | ✅ (folder upload) |
-| Drag and drop a folder | ✅ | — |
-| Save in project folder | ✅ | — (download instead) |
+| Browser | Support |
+|---|---|
+| Chrome / Edge (desktop) | Full, including Save to folder and drag-and-drop |
+| Other browsers | Folder upload fallback. Save to folder and drag-and-drop may be unavailable |
 
-Made by **ashu**
+## Tech
+
+- Plain HTML, CSS and vanilla JavaScript in a single file (`index.html`), with no frameworks, build step or dependencies
+- File System Access API (`showDirectoryPicker`), with a `webkitdirectory` fallback
+- IndexedDB to remember the save folder; localStorage for per-project selections
+- Token estimate: about 1 token per 4 bytes (a rough guide, not exact for any specific model)
+- Hosted on GitHub Pages
+
+## Author
+
+Built by **Ashish Rai**.
